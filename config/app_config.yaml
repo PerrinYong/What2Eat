@@ -1,0 +1,63 @@
+# What2Eat Configuration
+
+# 应用配置
+app:
+  name: "What2Eat"
+  version: "1.0.0"
+  description: "零压力聊天决策系统"
+
+# 数据配置
+data:
+  dishes_file: "data/dishes.json"
+  user_data_file: "data/user_data.json"  # 未来版本使用
+
+# 决策引擎配置
+decision:
+  max_candidates: 20  # 最大候选数量
+  top_n_for_random: 8  # 随机选择的Top N范围
+  result_count: 3      # 返回结果数量（1个推荐 + 2个备选）
+
+# 各模式权重配置
+scoring_weights:
+  happy_mode:
+    taste_match: 0.5
+    taste_base: 0.4
+    risk_penalty: 0.1
+  
+  health_mode:
+    protein_weight: 8
+    satiety_weight: 4
+    sugar_penalty: 5
+    oil_penalty: 5
+    process_penalty: 4
+  
+  explore_mode:
+    happy_score: 0.5
+    novelty: 0.5
+    safe_ratio: 0.2      # 安全菜品比例
+    explore_ratio: 0.8   # 探索菜品比例
+
+# 过滤配置
+filters:
+  spicy_threshold:
+    no_spicy: 2      # >= 2 算辣
+    too_spicy: 4     # >= 4 算太辣
+  
+  greasy_threshold: 4  # >= 4 算太油腻
+  salty_threshold: 4   # >= 4 算太咸
+  
+  fullness_limits:
+    light_satiety_max: 5     # 垫肚子时饱腹感上限
+    heavy_satiety_min: 2     # 吃饱时饱腹感下限
+
+# UI配置
+ui:
+  enable_emoji: true
+  show_detailed_info: true
+  conversation_timeout: 300  # 对话超时时间（秒）
+
+# 调试配置
+debug:
+  enable_logging: false
+  log_level: "INFO"
+  show_scores: false  # 是否显示评分详情

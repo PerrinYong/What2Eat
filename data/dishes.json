@@ -1,0 +1,433 @@
+[
+  {
+    "id": "dish_001",
+    "name": "宫保鸡丁盖饭",
+    "description": "微辣中餐盖饭，鸡肉+花生",
+    "image_url": "https://example.com/gongbao.jpg",
+    "cuisine": "中餐/川菜",
+    "category": "盖饭",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway"],
+    "taste": {
+      "sour": 1,
+      "sweet": 2,
+      "bitter": 0,
+      "spicy": 3,
+      "salty": 3,
+      "style_tags": ["微辣", "重口"]
+    },
+    "nutrition": {
+      "calorie_level": 3,
+      "protein_level": 4,
+      "carb_level": 3,
+      "fat_level": 3,
+      "sugar_level": 2,
+      "oil_level": 3,
+      "processed_level": 3,
+      "satiety_level": 4,
+      "heaviness": "normal"
+    },
+    "convenience": {
+      "serving_speed": 4,
+      "eating_convenience": 4,
+      "good_for_takeaway": true,
+      "cook_difficulty": 3,
+      "cook_time_level": "10-20"
+    },
+    "safety": {
+      "taste_base_score": 4,
+      "risk_level": 2
+    },
+    "user_state": {
+      "in_usual_list": true,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_002", 
+    "name": "番茄鸡蛋盖饭",
+    "description": "清爽家常盖饭，酸甜可口",
+    "cuisine": "中餐/家常菜",
+    "category": "盖饭",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway", "cook"],
+    "taste": {
+      "sour": 3,
+      "sweet": 3,
+      "bitter": 0,
+      "spicy": 0,
+      "salty": 2,
+      "style_tags": ["清爽", "家常"]
+    },
+    "nutrition": {
+      "calorie_level": 2,
+      "protein_level": 3,
+      "carb_level": 3,
+      "fat_level": 2,
+      "sugar_level": 3,
+      "oil_level": 2,
+      "processed_level": 2,
+      "satiety_level": 3,
+      "heaviness": "light"
+    },
+    "convenience": {
+      "serving_speed": 5,
+      "eating_convenience": 5,
+      "good_for_takeaway": true,
+      "cook_difficulty": 2,
+      "cook_time_level": "<10"
+    },
+    "safety": {
+      "taste_base_score": 4,
+      "risk_level": 1
+    },
+    "user_state": {
+      "in_usual_list": true,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_003",
+    "name": "牛肉拉面",
+    "description": "浓郁牛肉汤底，劲道面条",
+    "cuisine": "中餐",
+    "category": "面条",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway"],
+    "taste": {
+      "sour": 0,
+      "sweet": 1,
+      "bitter": 0,
+      "spicy": 1,
+      "salty": 4,
+      "style_tags": ["浓郁", "重口"]
+    },
+    "nutrition": {
+      "calorie_level": 4,
+      "protein_level": 4,
+      "carb_level": 4,
+      "fat_level": 3,
+      "sugar_level": 1,
+      "oil_level": 3,
+      "processed_level": 3,
+      "satiety_level": 5,
+      "heaviness": "heavy"
+    },
+    "convenience": {
+      "serving_speed": 3,
+      "eating_convenience": 4,
+      "good_for_takeaway": true,
+      "cook_difficulty": 4,
+      "cook_time_level": ">20"
+    },
+    "safety": {
+      "taste_base_score": 5,
+      "risk_level": 2
+    },
+    "user_state": {
+      "in_usual_list": false,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_004",
+    "name": "烤鸡胸沙拉",
+    "description": "高蛋白低脂，各种蔬菜搭配",
+    "cuisine": "西餐/轻食",
+    "category": "沙拉",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway"],
+    "taste": {
+      "sour": 2,
+      "sweet": 1,
+      "bitter": 1,
+      "spicy": 0,
+      "salty": 2,
+      "style_tags": ["清淡", "健康"]
+    },
+    "nutrition": {
+      "calorie_level": 2,
+      "protein_level": 5,
+      "carb_level": 1,
+      "fat_level": 2,
+      "sugar_level": 1,
+      "oil_level": 1,
+      "processed_level": 1,
+      "satiety_level": 3,
+      "heaviness": "light"
+    },
+    "convenience": {
+      "serving_speed": 4,
+      "eating_convenience": 3,
+      "good_for_takeaway": true,
+      "cook_difficulty": 2,
+      "cook_time_level": "10-20"
+    },
+    "safety": {
+      "taste_base_score": 3,
+      "risk_level": 1
+    },
+    "user_state": {
+      "in_usual_list": false,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_005",
+    "name": "麻婆豆腐盖饭",
+    "description": "经典川菜，麻辣鲜香",
+    "cuisine": "中餐/川菜", 
+    "category": "盖饭",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway"],
+    "taste": {
+      "sour": 0,
+      "sweet": 1,
+      "bitter": 0,
+      "spicy": 4,
+      "salty": 3,
+      "style_tags": ["麻辣", "重口"]
+    },
+    "nutrition": {
+      "calorie_level": 3,
+      "protein_level": 3,
+      "carb_level": 3,
+      "fat_level": 4,
+      "sugar_level": 1,
+      "oil_level": 4,
+      "processed_level": 3,
+      "satiety_level": 4,
+      "heaviness": "normal"
+    },
+    "convenience": {
+      "serving_speed": 4,
+      "eating_convenience": 4,
+      "good_for_takeaway": true,
+      "cook_difficulty": 3,
+      "cook_time_level": "10-20"
+    },
+    "safety": {
+      "taste_base_score": 4,
+      "risk_level": 3
+    },
+    "user_state": {
+      "in_usual_list": false,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_006",
+    "name": "蒸蛋羹",
+    "description": "嫩滑清淡，老少皆宜",
+    "cuisine": "中餐/家常菜",
+    "category": "蒸菜",
+    "suitable_meals": ["breakfast", "lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway", "cook"],
+    "taste": {
+      "sour": 0,
+      "sweet": 1,
+      "bitter": 0,
+      "spicy": 0,
+      "salty": 2,
+      "style_tags": ["清淡", "嫩滑"]
+    },
+    "nutrition": {
+      "calorie_level": 1,
+      "protein_level": 3,
+      "carb_level": 1,
+      "fat_level": 2,
+      "sugar_level": 1,
+      "oil_level": 1,
+      "processed_level": 1,
+      "satiety_level": 2,
+      "heaviness": "light"
+    },
+    "convenience": {
+      "serving_speed": 3,
+      "eating_convenience": 5,
+      "good_for_takeaway": false,
+      "cook_difficulty": 2,
+      "cook_time_level": "10-20"
+    },
+    "safety": {
+      "taste_base_score": 3,
+      "risk_level": 1
+    },
+    "user_state": {
+      "in_usual_list": true,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_007",
+    "name": "黑椒牛排",
+    "description": "西式料理，嫩滑多汁",
+    "cuisine": "西餐",
+    "category": "主菜",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in"],
+    "taste": {
+      "sour": 0,
+      "sweet": 1,
+      "bitter": 1,
+      "spicy": 2,
+      "salty": 3,
+      "style_tags": ["浓郁", "西式"]
+    },
+    "nutrition": {
+      "calorie_level": 4,
+      "protein_level": 5,
+      "carb_level": 1,
+      "fat_level": 4,
+      "sugar_level": 1,
+      "oil_level": 3,
+      "processed_level": 2,
+      "satiety_level": 4,
+      "heaviness": "heavy"
+    },
+    "convenience": {
+      "serving_speed": 2,
+      "eating_convenience": 3,
+      "good_for_takeaway": false,
+      "cook_difficulty": 4,
+      "cook_time_level": "10-20"
+    },
+    "safety": {
+      "taste_base_score": 4,
+      "risk_level": 3
+    },
+    "user_state": {
+      "in_usual_list": false,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_008",
+    "name": "蔬菜汤面",
+    "description": "清爽素食，营养均衡",
+    "cuisine": "中餐/素食",
+    "category": "面条",
+    "suitable_meals": ["lunch", "dinner", "late_night"],
+    "suitable_scenes": ["dine_in", "takeaway", "cook"],
+    "taste": {
+      "sour": 1,
+      "sweet": 2,
+      "bitter": 0,
+      "spicy": 0,
+      "salty": 2,
+      "style_tags": ["清淡", "素食"]
+    },
+    "nutrition": {
+      "calorie_level": 2,
+      "protein_level": 2,
+      "carb_level": 3,
+      "fat_level": 1,
+      "sugar_level": 2,
+      "oil_level": 1,
+      "processed_level": 2,
+      "satiety_level": 3,
+      "heaviness": "light"
+    },
+    "convenience": {
+      "serving_speed": 4,
+      "eating_convenience": 4,
+      "good_for_takeaway": true,
+      "cook_difficulty": 2,
+      "cook_time_level": "10-20"
+    },
+    "safety": {
+      "taste_base_score": 3,
+      "risk_level": 1
+    },
+    "user_state": {
+      "in_usual_list": false,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_009",
+    "name": "红烧肉盖饭",
+    "description": "浓油赤酱，肥瘦相间",
+    "cuisine": "中餐/江浙菜",
+    "category": "盖饭",
+    "suitable_meals": ["lunch", "dinner"],
+    "suitable_scenes": ["dine_in", "takeaway"],
+    "taste": {
+      "sour": 0,
+      "sweet": 4,
+      "bitter": 0,
+      "spicy": 0,
+      "salty": 3,
+      "style_tags": ["浓郁", "偏甜"]
+    },
+    "nutrition": {
+      "calorie_level": 5,
+      "protein_level": 3,
+      "carb_level": 4,
+      "fat_level": 5,
+      "sugar_level": 4,
+      "oil_level": 5,
+      "processed_level": 3,
+      "satiety_level": 5,
+      "heaviness": "heavy"
+    },
+    "convenience": {
+      "serving_speed": 4,
+      "eating_convenience": 4,
+      "good_for_takeaway": true,
+      "cook_difficulty": 4,
+      "cook_time_level": ">20"
+    },
+    "safety": {
+      "taste_base_score": 4,
+      "risk_level": 2
+    },
+    "user_state": {
+      "in_usual_list": true,
+      "shown_this_session": false
+    }
+  },
+  {
+    "id": "dish_010",
+    "name": "日式拉面",
+    "description": "浓郁豚骨汤底，Q弹面条",
+    "cuisine": "日料",
+    "category": "面条",
+    "suitable_meals": ["lunch", "dinner", "late_night"],
+    "suitable_scenes": ["dine_in", "takeaway"],
+    "taste": {
+      "sour": 0,
+      "sweet": 2,
+      "bitter": 0,
+      "spicy": 1,
+      "salty": 4,
+      "style_tags": ["浓郁", "日式"]
+    },
+    "nutrition": {
+      "calorie_level": 4,
+      "protein_level": 3,
+      "carb_level": 4,
+      "fat_level": 4,
+      "sugar_level": 2,
+      "oil_level": 3,
+      "processed_level": 4,
+      "satiety_level": 4,
+      "heaviness": "heavy"
+    },
+    "convenience": {
+      "serving_speed": 3,
+      "eating_convenience": 3,
+      "good_for_takeaway": true,
+      "cook_difficulty": 5,
+      "cook_time_level": ">20"
+    },
+    "safety": {
+      "taste_base_score": 4,
+      "risk_level": 2
+    },
+    "user_state": {
+      "in_usual_list": false,
+      "shown_this_session": false
+    }
+  }
+]

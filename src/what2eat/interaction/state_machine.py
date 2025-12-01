@@ -1,0 +1,407 @@
+"""
+Dialogue State Machine
+
+Based on the conversation flow design from the documentation.
+"""
+
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Any, Callable
+from enum import Enum
+
+
+class QuestionType(Enum):
+    """问题类型"""
+    SINGLE_CHOICE = "single_choice"
+    MULTI_CHOICE = "multi_choice"
+    ACTION = "action"
+
+
+@dataclass
+class DialogueOption:
+    """对话选项"""
+    label: str  # 显示文本
+    value: str  # 选项值
+    set_values: Dict[str, Any] = None  # 设置的上下文值
+    next_node: str = None  # 下一个节点
+    
+    def __post_init__(self):
+        if self.set_values is None:
+            self.set_values = {}
+
+
+@dataclass
+class DialogueNode:
+    """对话节点"""
+    id: str
+    question: str
+    question_type: QuestionType
+    options: List[DialogueOption] = None
+    on_submit: Dict[str, Any] = None  # 多选题的提交处理
+    next_node: str = None  # 默认下一个节点
+    action_handler: Callable = None  # 动作处理器
+    
+    def __post_init__(self):
+        if self.options is None:
+            self.options = []
+
+
+class DialogueStateMachine:
+    """对话状态机"""
+    
+    def __init__(self):
+        self.nodes: Dict[str, DialogueNode] = {}
+        self.current_node: str = ""
+        self.start_node: str = ""
+        self.end_node: str = ""
+        self.context: Dict[str, Any] = {}
+        self._setup_default_flow()
+    
+    def _setup_default_flow(self):
+        """设置默认的对话流程"""
+        # 创建所有对话节点
+        self._create_meal_type_node()
+        self._create_place_node()
+        self._create_fullness_node()
+        self._create_spicy_taboo_node()
+        self._create_greasy_taboo_node()
+        self._create_ingredient_taboo_node()
+        self._create_mode_node()
+        self._create_flavor_preference_node()
+        self._create_health_goal_node()
+        self._create_time_pressure_node()
+        self._create_explore_risk_node()
+        self._create_run_scoring_node()
+        
+        self.start_node = "ask_meal_type"
+        self.end_node = "run_scoring"
+    
+    def _create_meal_type_node(self):
+        """创建餐别选择节点"""
+        options = [
+            DialogueOption("🥐 早餐", "breakfast", {"meal_type": "breakfast"}, "ask_place"),
+            DialogueOption("🍱 午餐", "lunch", {"meal_type": "lunch"}, "ask_place"),
+            DialogueOption("🍲 晚餐", "dinner", {"meal_type": "dinner"}, "ask_place"),
+            DialogueOption("🌙 宵夜", "late_night", {"meal_type": "late_night"}, "ask_place")
+        ]
+        
+        self.nodes["ask_meal_type"] = DialogueNode(
+            id="ask_meal_type",
+            question="咱们现在是在决定哪一顿呢？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_place_node(self):
+        """创建用餐场所选择节点"""
+        options = [
+            DialogueOption("🏠 出去吃（堂食）", "dine_in", {"place": "dine_in"}, "ask_fullness"),
+            DialogueOption("🚚 点外卖", "takeaway", {"place": "takeaway"}, "ask_fullness"), 
+            DialogueOption("🍳 在家/公司自己做", "cook", {"place": "cook"}, "ask_fullness")
+        ]
+        
+        self.nodes["ask_place"] = DialogueNode(
+            id="ask_place",
+            question="你打算怎么解决这一顿？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_fullness_node(self):
+        """创建饭量选择节点"""
+        options = [
+            DialogueOption("🥗 垫一垫肚子就好（清淡一点）", "light", {"fullness_level": "light"}, "ask_spicy_taboo"),
+            DialogueOption("🍱 正常吃饱", "normal", {"fullness_level": "normal"}, "ask_spicy_taboo"),
+            DialogueOption("🍚 今天想吃饱一点/扎实一点", "heavy", {"fullness_level": "heavy"}, "ask_spicy_taboo")
+        ]
+        
+        self.nodes["ask_fullness"] = DialogueNode(
+            id="ask_fullness", 
+            question="这顿你想吃到什么程度？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_spicy_taboo_node(self):
+        """创建辣度禁忌节点"""
+        options = [
+            DialogueOption("🚫 不吃辣", "no_spicy"),
+            DialogueOption("🌶️ 可以微辣，但别太辣", "no_too_spicy"),
+            DialogueOption("✅ 辣无所谓", "no_limit")
+        ]
+        
+        self.nodes["ask_spicy_taboo"] = DialogueNode(
+            id="ask_spicy_taboo",
+            question="关于「辣」，你有什么雷区吗？",
+            question_type=QuestionType.MULTI_CHOICE,
+            options=options,
+            on_submit={
+                "set_from_selection": [
+                    {"value": "no_spicy", "set": {"taboos.no_spicy": True, "taboos.no_too_spicy": False}},
+                    {"value": "no_too_spicy", "set": {"taboos.no_spicy": False, "taboos.no_too_spicy": True}},
+                    {"value": "no_limit", "set": {"taboos.no_spicy": False, "taboos.no_too_spicy": False}}
+                ],
+                "default_set_if_none_selected": {
+                    "taboos.no_spicy": False,
+                    "taboos.no_too_spicy": False
+                },
+                "next": "ask_greasy_taboo"
+            }
+        )
+    
+    def _create_greasy_taboo_node(self):
+        """创建油腻禁忌节点"""
+        options = [
+            DialogueOption("🧈 尽量别太油", "less_greasy", {"taboos.no_too_greasy": True}, "ask_ingredient_taboo"),
+            DialogueOption("✅ 正常就行", "normal", {"taboos.no_too_greasy": False}, "ask_ingredient_taboo"),
+            DialogueOption("✅ 无所谓", "no_limit", {"taboos.no_too_greasy": False}, "ask_ingredient_taboo")
+        ]
+        
+        self.nodes["ask_greasy_taboo"] = DialogueNode(
+            id="ask_greasy_taboo",
+            question="今天「油腻程度」有什么要求吗？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_ingredient_taboo_node(self):
+        """创建食材禁忌节点"""
+        options = [
+            DialogueOption("🐄 牛肉", "no_beef"),
+            DialogueOption("🐑 羊肉", "no_lamb"),
+            DialogueOption("🐟 海鲜", "no_seafood"),
+            DialogueOption("🥬 香菜", "no_coriander"),
+            DialogueOption("🫘 动物内脏", "no_offal"),
+            DialogueOption("✅ 目前没有", "none")
+        ]
+        
+        self.nodes["ask_ingredient_taboo"] = DialogueNode(
+            id="ask_ingredient_taboo",
+            question="有没有「完全不吃」的东西？（可多选，没有就跳过）",
+            question_type=QuestionType.MULTI_CHOICE,
+            options=options,
+            on_submit={
+                "set_from_selection": [
+                    {"value": "no_beef", "set": {"taboos.no_beef": True}},
+                    {"value": "no_lamb", "set": {"taboos.no_lamb": True}},
+                    {"value": "no_seafood", "set": {"taboos.no_seafood": True}},
+                    {"value": "no_coriander", "set": {"taboos.no_coriander": True}},
+                    {"value": "no_offal", "set": {"taboos.no_offal": True}},
+                    {"value": "none", "set": {
+                        "taboos.no_beef": False,
+                        "taboos.no_lamb": False,
+                        "taboos.no_seafood": False,
+                        "taboos.no_coriander": False,
+                        "taboos.no_offal": False
+                    }}
+                ],
+                "default_set_if_none_selected": {
+                    "taboos.no_beef": False,
+                    "taboos.no_lamb": False, 
+                    "taboos.no_seafood": False,
+                    "taboos.no_coriander": False,
+                    "taboos.no_offal": False
+                },
+                "next": "ask_mode"
+            }
+        )
+    
+    def _create_mode_node(self):
+        """创建模式选择节点"""
+        options = [
+            DialogueOption("🔄 从你常吃的里面帮你随机（常吃模式）", "common", {"mode": "common"}, "run_scoring"),
+            DialogueOption("😋 好吃优先，先吃爽再说（快乐模式）", "happy", {"mode": "happy"}, "ask_flavor_preference"),
+            DialogueOption("🥗 健康一点，照顾身材（健康模式）", "health", {"mode": "health"}, "ask_health_goal"),
+            DialogueOption("⚡ 快点解决就行（方便模式）", "convenient", {"mode": "convenient"}, "ask_time_pressure_optional"),
+            DialogueOption("🎲 随便探索一下，试点新东西（探索模式）", "explore", {"mode": "explore"}, "ask_explore_risk_preference")
+        ]
+        
+        self.nodes["ask_mode"] = DialogueNode(
+            id="ask_mode",
+            question="那我今天大概怎么帮你选？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_flavor_preference_node(self):
+        """创建口味偏好节点"""
+        options = [
+            DialogueOption("🌶️ 重口一点，咸香辣都可以", "heavy", {"flavor_preference": "heavy"}, "run_scoring"),
+            DialogueOption("🥗 清淡一点，负担小一点", "light", {"flavor_preference": "light"}, "run_scoring"),
+            DialogueOption("✅ 没要求，看你怎么搭", "none", {"flavor_preference": "none"}, "run_scoring")
+        ]
+        
+        self.nodes["ask_flavor_preference"] = DialogueNode(
+            id="ask_flavor_preference",
+            question="今天想吃的整体口味偏哪一边？", 
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_health_goal_node(self):
+        """创建健康目标节点"""
+        options = [
+            DialogueOption("📉 想减脂一点，控制体重", "cut_fat", {"health_goal": "cut_fat"}, "run_scoring"),
+            DialogueOption("⚖️ 保持现在这样就挺好", "maintain", {"health_goal": "maintain"}, "run_scoring"),
+            DialogueOption("📈 想多长点肉肉 / 增肌一点", "gain", {"health_goal": "gain"}, "run_scoring")
+        ]
+        
+        self.nodes["ask_health_goal"] = DialogueNode(
+            id="ask_health_goal",
+            question="那在「身材管理」这块，你最近更倾向哪种？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_time_pressure_node(self):
+        """创建时间压力节点"""
+        options = [
+            DialogueOption("⏰ 很赶时间，想越快越好", "very_hurry", {"time_pressure": "very_hurry"}, "run_scoring"),
+            DialogueOption("✅ 还好，不太赶", "normal", {"time_pressure": "normal"}, "run_scoring")
+        ]
+        
+        self.nodes["ask_time_pressure_optional"] = DialogueNode(
+            id="ask_time_pressure_optional",
+            question="这顿时间紧不紧？",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_explore_risk_node(self):
+        """创建探索风险偏好节点"""
+        options = [
+            DialogueOption("🛡️ 多来点「稳的」，少踩雷（安全一点）", "safe", {"explore_risk_preference": "safe"}, "run_scoring"),
+            DialogueOption("⚖️ 稍微新一点，安全和新鲜一半一半（折中）", "balanced", {"explore_risk_preference": "balanced"}, "run_scoring"),
+            DialogueOption("🎯 尽量试没吃过的，就想冒险（敢尝新）", "adventurous", {"explore_risk_preference": "adventurous"}, "run_scoring")
+        ]
+        
+        self.nodes["ask_explore_risk_preference"] = DialogueNode(
+            id="ask_explore_risk_preference",
+            question="探索一下可以～那你今天想：",
+            question_type=QuestionType.SINGLE_CHOICE,
+            options=options
+        )
+    
+    def _create_run_scoring_node(self):
+        """创建执行评分节点"""
+        self.nodes["run_scoring"] = DialogueNode(
+            id="run_scoring",
+            question="正在为您推荐合适的菜品...",
+            question_type=QuestionType.ACTION,
+            action_handler=self._handle_scoring_action
+        )
+    
+    def _handle_scoring_action(self):
+        """处理评分动作"""
+        # 这个会在ChatBot中被重写
+        pass
+    
+    def start_conversation(self) -> DialogueNode:
+        """开始对话"""
+        self.current_node = self.start_node
+        self.context = {}
+        return self.get_current_node()
+    
+    def get_current_node(self) -> Optional[DialogueNode]:
+        """获取当前节点"""
+        return self.nodes.get(self.current_node)
+    
+    def process_user_input(self, selected_values: List[str]) -> Optional[DialogueNode]:
+        """
+        处理用户输入
+        
+        Args:
+            selected_values: 用户选择的值列表
+            
+        Returns:
+            下一个对话节点，如果结束则返回None
+        """
+        current = self.get_current_node()
+        if not current:
+            return None
+        
+        if current.question_type == QuestionType.SINGLE_CHOICE:
+            return self._process_single_choice(current, selected_values)
+        elif current.question_type == QuestionType.MULTI_CHOICE:
+            return self._process_multi_choice(current, selected_values)
+        elif current.question_type == QuestionType.ACTION:
+            return self._process_action(current)
+        
+        return None
+    
+    def _process_single_choice(self, node: DialogueNode, selected_values: List[str]) -> Optional[DialogueNode]:
+        """处理单选"""
+        if not selected_values:
+            return node  # 没选择就返回当前节点
+        
+        selected_value = selected_values[0]
+        
+        # 查找匹配的选项
+        for option in node.options:
+            if option.value == selected_value:
+                # 设置上下文值
+                for key, value in option.set_values.items():
+                    self._set_context_value(key, value)
+                
+                # 移动到下一个节点
+                self.current_node = option.next_node
+                return self.get_current_node()
+        
+        return node  # 找不到匹配选项时返回当前节点
+    
+    def _process_multi_choice(self, node: DialogueNode, selected_values: List[str]) -> Optional[DialogueNode]:
+        """处理多选"""
+        if not node.on_submit:
+            return None
+        
+        # 处理选择的值
+        for selection_rule in node.on_submit.get("set_from_selection", []):
+            if selection_rule["value"] in selected_values:
+                for key, value in selection_rule["set"].items():
+                    self._set_context_value(key, value)
+        
+        # 如果没有选择任何值，使用默认值
+        if not selected_values:
+            defaults = node.on_submit.get("default_set_if_none_selected", {})
+            for key, value in defaults.items():
+                self._set_context_value(key, value)
+        
+        # 移动到下一个节点
+        next_node_id = node.on_submit.get("next")
+        if next_node_id:
+            self.current_node = next_node_id
+            return self.get_current_node()
+        
+        return None
+    
+    def _process_action(self, node: DialogueNode) -> Optional[DialogueNode]:
+        """处理动作"""
+        if node.action_handler:
+            node.action_handler()
+        
+        # 动作节点通常是结束节点
+        return None
+    
+    def _set_context_value(self, key: str, value: Any):
+        """设置上下文值，支持嵌套key（如 taboos.no_spicy）"""
+        if '.' in key:
+            parts = key.split('.')
+            current = self.context
+            
+            # 创建嵌套结构
+            for part in parts[:-1]:
+                if part not in current:
+                    current[part] = {}
+                current = current[part]
+            
+            # 设置最终值
+            current[parts[-1]] = value
+        else:
+            self.context[key] = value
+    
+    def is_finished(self) -> bool:
+        """检查对话是否结束"""
+        return self.current_node == self.end_node or self.current_node is None or self.current_node == ""
+    
+    def get_context(self) -> Dict[str, Any]:
+        """获取收集到的上下文"""
+        return self.context.copy()
