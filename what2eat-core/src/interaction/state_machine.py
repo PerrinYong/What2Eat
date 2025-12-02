@@ -7,6 +7,7 @@ Based on the conversation flow design from the documentation.
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Any, Callable
 from enum import Enum
+from src.utils import debug, info, error
 
 
 class QuestionType(Enum):
@@ -315,70 +316,110 @@ class DialogueStateMachine:
         Returns:
             下一个对话节点，如果结束则返回None
         """
+        debug(f"状态机处理用户输入: {selected_values}")
+        
         current = self.get_current_node()
         if not current:
+            debug("当前节点为None")
             return None
         
+        debug(f"当前节点: {current.id}, 类型: {current.question_type.value}")
+        
         if current.question_type == QuestionType.SINGLE_CHOICE:
+            debug("处理单选类型节点")
             return self._process_single_choice(current, selected_values)
         elif current.question_type == QuestionType.MULTI_CHOICE:
+            debug("处理多选类型节点")
             return self._process_multi_choice(current, selected_values)
         elif current.question_type == QuestionType.ACTION:
-            return self._process_action(current)
+            debug("处理动作类型节点")
+            result = self._process_action(current)
+            # 动作节点执行完成后设置为结束状态
+            self.current_node = self.end_node
+            debug(f"动作处理完成，设置current_node为end_node: {self.end_node}")
+            return result
         
+        debug("未知的问题类型")
         return None
     
     def _process_single_choice(self, node: DialogueNode, selected_values: List[str]) -> Optional[DialogueNode]:
         """处理单选"""
         if not selected_values:
+            debug("用户没有选择任何选项")
             return node  # 没选择就返回当前节点
         
         selected_value = selected_values[0]
+        debug(f"用户选择了单选项: {selected_value}")
         
         # 查找匹配的选项
         for option in node.options:
             if option.value == selected_value:
+                debug(f"找到匹配的选项: {option.label}")
+                
                 # 设置上下文值
                 for key, value in option.set_values.items():
+                    debug(f"设置上下文: {key} = {value}")
                     self._set_context_value(key, value)
                 
                 # 移动到下一个节点
+                debug(f"从节点 {self.current_node} 移动到 {option.next_node}")
                 self.current_node = option.next_node
-                return self.get_current_node()
+                next_node = self.get_current_node()
+                debug(f"下一个节点: {next_node.id if next_node else 'None'}")
+                return next_node
         
+        debug(f"找不到匹配的选项 {selected_value}")
         return node  # 找不到匹配选项时返回当前节点
     
     def _process_multi_choice(self, node: DialogueNode, selected_values: List[str]) -> Optional[DialogueNode]:
         """处理多选"""
+        debug(f"处理多选节点: {node.id}, 选择值: {selected_values}")
+        
         if not node.on_submit:
+            debug("多选节点没有on_submit配置")
             return None
         
         # 处理选择的值
         for selection_rule in node.on_submit.get("set_from_selection", []):
             if selection_rule["value"] in selected_values:
+                debug(f"应用选择规则: {selection_rule['value']}")
                 for key, value in selection_rule["set"].items():
+                    debug(f"设置上下文: {key} = {value}")
                     self._set_context_value(key, value)
         
         # 如果没有选择任何值，使用默认值
         if not selected_values:
             defaults = node.on_submit.get("default_set_if_none_selected", {})
+            debug(f"使用默认值: {defaults}")
             for key, value in defaults.items():
+                debug(f"设置默认上下文: {key} = {value}")
                 self._set_context_value(key, value)
         
         # 移动到下一个节点
         next_node_id = node.on_submit.get("next")
         if next_node_id:
+            debug(f"从多选节点 {self.current_node} 移动到 {next_node_id}")
             self.current_node = next_node_id
-            return self.get_current_node()
+            next_node = self.get_current_node()
+            debug(f"多选处理后下一个节点: {next_node.id if next_node else 'None'}")
+            return next_node
         
+        debug("多选节点没有配置next节点")
         return None
     
     def _process_action(self, node: DialogueNode) -> Optional[DialogueNode]:
         """处理动作"""
+        debug(f"处理动作节点: {node.id}")
+        
         if node.action_handler:
+            debug("执行动作处理器")
             node.action_handler()
+            debug("动作处理器执行完成")
+        else:
+            debug("没有动作处理器")
         
         # 动作节点通常是结束节点
+        debug("动作节点处理完成，返回None表示结束")
         return None
     
     def _set_context_value(self, key: str, value: Any):
@@ -400,7 +441,9 @@ class DialogueStateMachine:
     
     def is_finished(self) -> bool:
         """检查对话是否结束"""
-        return self.current_node == self.end_node or self.current_node is None or self.current_node == ""
+        finished = self.current_node == self.end_node or self.current_node is None or self.current_node == ""
+        debug(f"检查对话是否结束: current_node={self.current_node}, end_node={self.end_node}, finished={finished}")
+        return finished
     
     def get_context(self) -> Dict[str, Any]:
         """获取收集到的上下文"""

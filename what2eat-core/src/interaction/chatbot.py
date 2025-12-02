@@ -7,7 +7,7 @@ Main chatbot class that integrates state machine with decision engine.
 from typing import List, Optional, Dict, Any
 from src.models import UserContext, DecisionResult, Dish
 from src.decision import DecisionEngine
-from src.interaction.state_machine import DialogueStateMachine, DialogueNode
+from src.interaction.state_machine import DialogueStateMachine, DialogueNode, QuestionType
 from src.utils import debug, info, error
 
 
@@ -30,9 +30,12 @@ class ChatBot:
         
         debug("决策引擎和状态机初始化完成")
         
-        # 重写状态机的评分处理器
-        self.state_machine._handle_scoring_action = self._handle_scoring_action
-        debug("状态机评分处理器绑定完成")
+        # 重写状态机中run_scoring节点的动作处理器
+        if "run_scoring" in self.state_machine.nodes:
+            self.state_machine.nodes["run_scoring"].action_handler = self._handle_scoring_action
+            debug("状态机评分处理器绑定完成")
+        else:
+            error("找不到run_scoring节点")
     
     def start_conversation(self) -> Dict[str, Any]:
         """
@@ -59,7 +62,21 @@ class ChatBot:
         debug(f"处理用户响应: {selected_values}")
         
         next_node = self.state_machine.process_user_input(selected_values)
-        debug(f"状态机转换到: {next_node.type.value if hasattr(next_node, 'type') else 'unknown'}")
+        debug(f"状态机转换到: {next_node.question_type.value if next_node and hasattr(next_node, 'question_type') else 'unknown'}")
+        
+        # 如果返回的是ACTION节点，立即执行它
+        if next_node and next_node.question_type == QuestionType.ACTION:
+            debug(f"检测到ACTION节点: {next_node.id}，立即执行")
+            if next_node.action_handler:
+                debug("执行ACTION节点的处理器")
+                next_node.action_handler()
+                debug("ACTION节点处理器执行完成")
+            else:
+                error("ACTION节点没有绑定处理器")
+            
+            # 执行完ACTION后，将状态设置为结束
+            self.state_machine.current_node = self.state_machine.end_node
+            debug("ACTION执行完成，设置对话为结束状态")
         
         if self.state_machine.is_finished():
             # 对话结束，返回决策结果
@@ -146,8 +163,13 @@ class ChatBot:
     
     def _result_to_dict(self) -> Dict[str, Any]:
         """将决策结果转换为字典"""
+        debug(f"_result_to_dict被调用, current_result是否为None: {self.current_result is None}")
+        
         if not self.current_result:
+            error("current_result为None，动作处理器可能没有被正确执行")
             return {"status": "error", "message": "没有生成决策结果"}
+        
+        debug(f"准备返回决策结果，推荐菜品: {self.current_result.recommended_dish.name if self.current_result.recommended_dish else 'None'}")
         
         result = {
             "status": "result",
