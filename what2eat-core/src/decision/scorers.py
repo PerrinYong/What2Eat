@@ -6,8 +6,8 @@ Implements the scoring algorithms described in V1-功能-字段与评分模型�
 
 from abc import ABC, abstractmethod
 from typing import List
-from ..models import Dish, UserContext, FlavorPreference, HealthGoal, SceneType
-from ..models.dish import CookTimeLevel
+from src.models import Dish, UserContext, FlavorPreference, HealthGoal, SceneType
+from src.models.dish import CookTimeLevel
 
 
 def clamp(value: float, min_val: float = 0, max_val: float = 100) -> float:

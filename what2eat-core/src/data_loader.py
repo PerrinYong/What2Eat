@@ -7,7 +7,7 @@ Handles loading and managing dish data.
 import json
 import os
 from typing import List
-from ..models import Dish
+from src.models import Dish
 
 
 class DishLoader:
@@ -46,7 +46,8 @@ class DishLoader:
         """获取默认菜品数据"""
         # 获取data目录路径
         current_dir = os.path.dirname(os.path.abspath(__file__))
-        data_dir = os.path.join(current_dir, '..', '..', '..', 'data')
+        project_root = os.path.join(current_dir, '..')  # 回到what2eat-core根目录
+        data_dir = os.path.join(project_root, 'data')
         dishes_path = os.path.join(data_dir, 'dishes.json')
         
         return DishLoader.load_dishes_from_json(dishes_path)

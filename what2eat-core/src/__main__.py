@@ -9,12 +9,13 @@ import sys
 import json
 from typing import List, Dict, Any
 
-# 添加src路径到sys.path
+# 添加what2eat-core到Python搜索路径
 current_dir = os.path.dirname(os.path.abspath(__file__))
-src_dir = os.path.join(current_dir, '..', 'src')
-sys.path.insert(0, src_dir)
+project_root = os.path.join(current_dir, '..')  # what2eat-core目录
+sys.path.insert(0, project_root)
 
-from what2eat import ChatBot, DishLoader
+from src.interaction.chatbot import ChatBot
+from src.data_loader import DishLoader
 
 
 class CLIInterface:

@@ -5,9 +5,9 @@ Main chatbot class that integrates state machine with decision engine.
 """
 
 from typing import List, Optional, Dict, Any
-from ..models import UserContext, DecisionResult, Dish
-from ..decision import DecisionEngine
-from .state_machine import DialogueStateMachine, DialogueNode
+from src.models import UserContext, DecisionResult, Dish
+from src.decision import DecisionEngine
+from src.interaction.state_machine import DialogueStateMachine, DialogueNode
 
 
 class ChatBot:

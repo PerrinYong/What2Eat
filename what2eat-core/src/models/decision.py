@@ -6,7 +6,7 @@ Used for storing and displaying decision results.
 
 from dataclasses import dataclass
 from typing import List, Optional
-from .dish import Dish
+from src.models.dish import Dish
 
 
 @dataclass

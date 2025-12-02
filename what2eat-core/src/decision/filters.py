@@ -6,7 +6,7 @@ This includes meal type, scene, fullness level, and taboo filtering.
 """
 
 from typing import List
-from ..models import Dish, UserContext, MealType, SceneType, FullnessLevel
+from src.models import Dish, UserContext, MealType, SceneType, FullnessLevel
 
 
 class SceneFilter:

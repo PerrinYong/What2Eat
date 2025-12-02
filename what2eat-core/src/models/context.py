@@ -6,7 +6,7 @@ Based on the user context structure from V1-功能-字段与评分模型设计-1
 
 from dataclasses import dataclass
 from enum import Enum
-from .dish import MealType, SceneType
+from src.models.dish import MealType, SceneType
 
 
 class FlavorPreference(Enum):

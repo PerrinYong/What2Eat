@@ -6,9 +6,9 @@ Main decision engine that orchestrates filtering, scoring, and recommendation lo
 
 import random
 from typing import List, Dict, Tuple
-from ..models import Dish, UserContext, DecisionMode, DecisionResult, ExploreRiskPreference
-from .filters import SceneFilter
-from .scorers import (
+from src.models import Dish, UserContext, DecisionMode, DecisionResult, ExploreRiskPreference
+from src.decision.filters import SceneFilter
+from src.decision.scorers import (
     BaseScorer, CommonScorer, HappyScorer, HealthScorer, 
     ConvenientScorer, ExploreScorer
 )
