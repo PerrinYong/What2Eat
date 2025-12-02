@@ -12,6 +12,7 @@ from src.decision.scorers import (
     BaseScorer, CommonScorer, HappyScorer, HealthScorer, 
     ConvenientScorer, ExploreScorer
 )
+from src.utils import debug, info, error
 
 
 class DecisionEngine:
@@ -37,11 +38,16 @@ class DecisionEngine:
         Returns:
             决策结果
         """
+        debug(f"开始决策过程 - 模式: {context.mode.value}, 原始菜品数: {len(dishes)}")
+        
         # 步骤1: 场景过滤
+        debug("步骤1: 开始场景过滤")
         filtered_dishes = SceneFilter.filter_dishes(dishes, context)
+        debug(f"场景过滤后剩余菜品数: {len(filtered_dishes)}")
         
         if not filtered_dishes:
             # 如果没有符合条件的菜，返回空结果
+            error("场景过滤后没有符合条件的菜品")
             return DecisionResult(
                 recommended_dish=None,
                 alternative_dishes=[],
@@ -51,21 +57,28 @@ class DecisionEngine:
         
         # 步骤2: 获取对应模式的评分器
         scorer = self.scorers[context.mode]
+        debug(f"步骤2: 使用评分器 {scorer.__class__.__name__}")
         
         # 步骤3: 特殊处理探索模式的候选池构造
         if context.mode == DecisionMode.EXPLORE:
+            debug("步骤3: 构造探索模式候选池")
             candidates = self._build_explore_candidates(filtered_dishes, context)
+            debug(f"探索模式候选池菜品数: {len(candidates)}")
         else:
+            debug("步骤3: 使用过滤后的菜品作为候选")
             candidates = filtered_dishes
         
         # 步骤4: 对每个候选计算分数
+        debug(f"步骤4: 开始为 {len(candidates)} 个候选菜品评分")
         scored_dishes = []
         for dish in candidates:
             score = scorer.score(dish, context)
+            debug(f"菜品 '{dish.name}' 得分: {score:.2f}")
             if score > float('-inf'):  # 排除无效的菜品（如常吃模式中不在常吃清单的菜）
                 scored_dishes.append((dish, score))
         
         if not scored_dishes:
+            error("没有找到有效的评分菜品")
             return DecisionResult(
                 recommended_dish=None,
                 alternative_dishes=[],
@@ -75,28 +88,39 @@ class DecisionEngine:
         
         # 步骤5: 按分值排序
         scored_dishes.sort(key=lambda x: x[1], reverse=True)
+        debug(f"步骤5: 按分数排序后，最高分: {scored_dishes[0][1]:.2f}, 最低分: {scored_dishes[-1][1]:.2f}")
         
         # 步骤6: 在 Top N 内做随机选择 (抽卡感)
+        debug("步骤6: 从高分菜品中随机选择")
         selected_dishes = self._random_select_from_top(scored_dishes, top_n=8, select_count=3)
+        debug(f"选中菜品数量: {len(selected_dishes)}")
         
         # 步骤7: 构造结果
         if selected_dishes:
             recommended = selected_dishes[0]
             alternatives = selected_dishes[1:] if len(selected_dishes) > 1 else []
             
+            debug(f"推荐菜品: {recommended.name}")
+            debug(f"备选菜品数量: {len(alternatives)}")
+            
             # 标记本轮已显示
             for dish in selected_dishes:
                 dish.user_state.shown_this_session = True
+                debug(f"标记菜品 '{dish.name}' 为已显示")
             
             reasoning = self._generate_reasoning(recommended, context)
+            debug(f"生成推荐理由: {reasoning}")
             
-            return DecisionResult(
+            result = DecisionResult(
                 recommended_dish=recommended,
                 alternative_dishes=alternatives,
                 decision_mode=context.mode.value,
                 reasoning=reasoning
             )
+            info(f"决策完成 - 推荐: {recommended.name}, 备选数: {len(alternatives)}")
+            return result
         
+        error("无法生成推荐结果")
         return DecisionResult(
             recommended_dish=None,
             alternative_dishes=[],
@@ -148,9 +172,13 @@ class DecisionEngine:
     def _random_select_from_top(self, scored_dishes: List[Tuple[Dish, float]], 
                                top_n: int, select_count: int) -> List[Dish]:
         """从Top N中随机选择"""
+        debug(f"随机选择参数: 总数={len(scored_dishes)}, 高分范围={top_n}, 选择数量={select_count}")
+        
         top_dishes = [dish for dish, score in scored_dishes[:top_n]]
+        debug(f"高分候选: {[dish.name for dish in top_dishes]}")
         
         if len(top_dishes) <= select_count:
+            debug(f"候选数量不足，直接返回全部 {len(top_dishes)} 个")
             return top_dishes
         
         # 加权随机：分数越高，被选中概率越大
@@ -160,22 +188,29 @@ class DecisionEngine:
             weight = top_n - i
             weights.append(weight)
         
+        debug(f"权重分布: {weights[:5]}...")  # 显示前5个权重
+        
         selected = []
         available_dishes = top_dishes.copy()
         available_weights = weights.copy()
         
-        for _ in range(min(select_count, len(available_dishes))):
+        debug("开始加权随机选择")
+        for i in range(min(select_count, len(available_dishes))):
             chosen_dish = random.choices(available_dishes, weights=available_weights)[0]
             chosen_idx = available_dishes.index(chosen_dish)
             
+            debug(f"第{i+1}次选择: {chosen_dish.name}")
             selected.append(chosen_dish)
             available_dishes.pop(chosen_idx)
             available_weights.pop(chosen_idx)
         
+        debug(f"随机选择完成，选中: {[dish.name for dish in selected]}")
         return selected
     
     def _generate_reasoning(self, dish: Dish, context: UserContext) -> str:
         """生成推荐理由"""
+        debug(f"生成菜品 '{dish.name}' 的推荐理由, 模式: {context.mode.value}")
+        
         mode_reasons = {
             DecisionMode.COMMON: f"从您的常吃清单中为您推荐，{dish.name}是您之前喜欢的选择",
             DecisionMode.HAPPY: f"基于您的口味偏好，{dish.name}应该很合您胃口",
@@ -185,6 +220,7 @@ class DecisionEngine:
         }
         
         base_reason = mode_reasons.get(context.mode, f"为您推荐 {dish.name}")
+        debug(f"基础理由: {base_reason}")
         
         # 添加一些具体的特征描述
         features = []
@@ -195,6 +231,11 @@ class DecisionEngine:
         
         if features:
             feature_desc = "、".join(features)
-            return f"{base_reason}，{feature_desc}"
+            final_reason = f"{base_reason}，{feature_desc}"
+            debug(f"添加特征描述: {feature_desc}")
+        else:
+            final_reason = base_reason
+            debug("无特征描述可添加")
         
-        return base_reason
+        debug(f"最终推荐理由: {final_reason}")
+        return final_reason

@@ -8,6 +8,7 @@ from typing import List, Optional, Dict, Any
 from src.models import UserContext, DecisionResult, Dish
 from src.decision import DecisionEngine
 from src.interaction.state_machine import DialogueStateMachine, DialogueNode
+from src.utils import debug, info, error
 
 
 class ChatBot:
@@ -20,13 +21,18 @@ class ChatBot:
         Args:
             dishes: 可选菜品列表
         """
+        info(f"初始化ChatBot, 可用菜品数量: {len(dishes)}")
+        
         self.dishes = dishes
         self.decision_engine = DecisionEngine()
         self.state_machine = DialogueStateMachine()
         self.current_result: Optional[DecisionResult] = None
         
+        debug("决策引擎和状态机初始化完成")
+        
         # 重写状态机的评分处理器
         self.state_machine._handle_scoring_action = self._handle_scoring_action
+        debug("状态机评分处理器绑定完成")
     
     def start_conversation(self) -> Dict[str, Any]:
         """
@@ -35,7 +41,9 @@ class ChatBot:
         Returns:
             当前对话状态的字典表示
         """
+        info("开始新的对话会话")
         node = self.state_machine.start_conversation()
+        debug(f"初始对话状态: {node.type.value if hasattr(node, 'type') else 'unknown'}")
         return self._node_to_dict(node)
     
     def process_user_response(self, selected_values: List[str]) -> Dict[str, Any]:
@@ -48,28 +56,41 @@ class ChatBot:
         Returns:
             对话状态或决策结果
         """
+        debug(f"处理用户响应: {selected_values}")
+        
         next_node = self.state_machine.process_user_input(selected_values)
+        debug(f"状态机转换到: {next_node.type.value if hasattr(next_node, 'type') else 'unknown'}")
         
         if self.state_machine.is_finished():
             # 对话结束，返回决策结果
+            info("对话流程完成，返回决策结果")
             return self._result_to_dict()
         elif next_node:
             # 继续对话
+            debug("继续对话流程")
             return self._node_to_dict(next_node)
         else:
             # 出错或结束
+            error("对话流程出错")
             return {"status": "error", "message": "对话流程出错"}
     
     def _handle_scoring_action(self):
         """处理评分动作"""
+        debug("开始处理评分动作")
+        
         # 将收集的上下文转换为UserContext对象
         context_data = self.state_machine.get_context()
+        debug(f"获取状态机上下文: {context_data}")
         
         try:
             user_context = self._context_data_to_user_context(context_data)
+            debug(f"转换为UserContext: mode={user_context.mode.value}")
+            
             self.current_result = self.decision_engine.decide(self.dishes, user_context)
+            info(f"决策完成: {self.current_result.recommended_dish.name if self.current_result.recommended_dish else 'None'}")
+            
         except Exception as e:
-            print(f"决策过程出错: {e}")
+            error(f"决策过程出错: {e}")
             # 创建一个默认的错误结果
             self.current_result = DecisionResult(
                 recommended_dish=None,
@@ -80,6 +101,8 @@ class ChatBot:
     
     def _context_data_to_user_context(self, context_data: Dict[str, Any]) -> UserContext:
         """将上下文数据转换为UserContext对象"""
+        debug(f"转换上下文数据: {context_data}")
+        
         # 处理默认值
         processed_data = {
             'meal_type': context_data.get('meal_type', 'lunch'),
@@ -93,12 +116,20 @@ class ChatBot:
             'taboos': context_data.get('taboos', {})
         }
         
-        return UserContext.from_dict(processed_data)
+        debug(f"处理后的数据: {processed_data}")
+        
+        user_context = UserContext.from_dict(processed_data)
+        debug(f"创建UserContext成功, 模式: {user_context.mode.value}")
+        
+        return user_context
     
     def _node_to_dict(self, node: DialogueNode) -> Dict[str, Any]:
         """将对话节点转换为字典"""
         if not node:
+            error("收到无效的对话节点")
             return {"status": "error", "message": "无效的对话节点"}
+        
+        debug(f"转换对话节点: {node.id}, 类型: {node.question_type.value}")
         
         return {
             "status": "question",

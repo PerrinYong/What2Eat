@@ -16,50 +16,67 @@ sys.path.insert(0, project_root)
 
 from src.interaction.chatbot import ChatBot
 from src.data_loader import DishLoader
+from src.utils import debug, info, error, set_debug_mode
 
 
 class CLIInterface:
     """命令行界面"""
     
     def __init__(self):
+        debug("CLIInterface 初始化开始")
         self.chatbot: ChatBot = None
         self.current_state: Dict[str, Any] = {}
         self._load_data()
+        debug("CLIInterface 初始化完成")
     
     def _load_data(self):
         """加载菜品数据"""
+        debug("开始加载菜品数据")
         try:
             dishes = DishLoader.get_default_dishes()
+            info(f"成功加载 {len(dishes)} 道菜品")
             print(f"✅ 成功加载 {len(dishes)} 道菜品")
             self.chatbot = ChatBot(dishes)
+            debug("聊天机器人初始化完成")
         except Exception as e:
+            error(f"加载菜品数据失败: {e}")
             print(f"❌ 加载菜品数据失败: {e}")
             sys.exit(1)
     
     def run(self):
         """运行主程序"""
+        info("启动What2Eat主程序")
         self._print_welcome()
         
         try:
             # 开始对话
+            debug("开始对话流程")
             self.current_state = self.chatbot.start_conversation()
+            debug(f"初始对话状态: {self.current_state.get('status')}")
             
             while True:
                 if self.current_state.get("status") == "question":
+                    debug("处理问题状态")
                     self._handle_question()
                 elif self.current_state.get("status") == "result":
+                    debug("处理结果状态")
                     self._handle_result()
                     break
                 elif self.current_state.get("status") == "error":
-                    print(f"❌ {self.current_state.get('message', '未知错误')}")
+                    error_msg = self.current_state.get('message', '未知错误')
+                    error(f"对话状态错误: {error_msg}")
+                    print(f"❌ {error_msg}")
                     break
                 else:
+                    error(f"未知对话状态: {self.current_state.get('status')}")
                     print("❌ 未知状态，程序结束")
                     break
         
         except KeyboardInterrupt:
+            info("用户中断程序")
             print("\\n👋 感谢使用，再见！")
         except Exception as e:
+            error(f"程序运行出错: {e}")
             print(f"❌ 程序运行出错: {e}")
     
     def _print_welcome(self):
@@ -73,14 +90,22 @@ class CLIInterface:
     def _handle_question(self):
         """处理问题状态"""
         question_data = self.current_state
+        question_id = question_data.get('node_id', 'unknown')
+        question_text = question_data.get('question', '')
         
-        print(f"🤖 {question_data['question']}")
+        debug(f"处理问题节点: {question_id}")
+        debug(f"问题内容: {question_text}")
+        
+        print(f"🤖 {question_text}")
         print()
         
         options = question_data.get('options', [])
         question_type = question_data.get('question_type')
         
+        debug(f"问题类型: {question_type}, 选项数量: {len(options)}")
+        
         if not options:
+            error(f"问题 {question_id} 没有可选选项")
             print("❌ 没有可选选项")
             return
         
@@ -96,10 +121,12 @@ class CLIInterface:
         while True:
             try:
                 user_input = input("👤 请选择: ").strip()
+                debug(f"用户输入: '{user_input}'")
                 
                 if not user_input:
                     # 空输入，对于多选题表示跳过
                     selected_values = []
+                    debug("用户选择跳过")
                     break
                 
                 # 解析用户输入
@@ -115,12 +142,14 @@ class CLIInterface:
                 for idx in indices:
                     if 1 <= idx <= len(options):
                         selected_values.append(options[idx - 1]['value'])
+                        debug(f"用户选择选项 {idx}: {options[idx - 1]['value']}")
                     else:
                         raise ValueError(f"选项 {idx} 不存在")
                 
                 break
                 
             except ValueError as e:
+                debug(f"用户输入错误: {e}")
                 print(f"❌ 输入无效: {e}")
                 print(f"   请输入1-{len(options)}之间的数字")
                 if question_type == "multi_choice":
@@ -128,12 +157,17 @@ class CLIInterface:
                 print()
         
         # 处理用户响应
+        debug(f"向聊天机器人发送选择: {selected_values}")
         print()
         self.current_state = self.chatbot.process_user_response(selected_values)
+        debug(f"新的对话状态: {self.current_state.get('status')}")
     
     def _handle_result(self):
         """处理结果状态"""
         result = self.current_state
+        
+        debug("开始处理推荐结果")
+        debug(f"决策模式: {result.get('decision_mode')}")
         
         print("🎉 推荐结果出炉！")
         print("=" * 40)
@@ -191,34 +225,43 @@ class CLIInterface:
             
             try:
                 choice = input("👤 请选择: ").strip()
+                debug(f"用户选择操作: {choice}")
                 
                 if choice == "1":
                     recommended = self.current_state.get('recommended_dish')
                     if recommended:
+                        info(f"用户确认选择: {recommended['name']}")
                         print(f"\\n🎉 好，那这顿就定 **{recommended['name']}** 啦！")
                         print("祝你吃得开心 🥢✨")
                     break
                     
                 elif choice == "2":
+                    debug("用户选择重新推荐")
                     print("\\n🎲 正在为您重新推荐...")
                     new_result = self.chatbot.regenerate_recommendations()
                     if new_result.get("status") == "result":
+                        debug("重新推荐成功")
                         self.current_state = new_result
                         self._handle_result()
                     else:
-                        print(f"❌ {new_result.get('message', '重新推荐失败')}")
+                        error_msg = new_result.get('message', '重新推荐失败')
+                        error(f"重新推荐失败: {error_msg}")
+                        print(f"❌ {error_msg}")
                     break
                     
                 elif choice == "3":
+                    debug("用户选择查看详细信息")
                     self._show_detailed_info()
                     
                 elif choice == "4":
+                    debug("用户选择重新开始")
                     print("\\n🔄 重新开始...")
                     print()
                     self.current_state = self.chatbot.start_conversation()
                     break
                     
                 elif choice == "5":
+                    info("用户选择退出程序")
                     print("\\n👋 感谢使用，再见！")
                     sys.exit(0)
                     
@@ -251,8 +294,19 @@ class CLIInterface:
 
 def main():
     """主函数"""
-    cli = CLIInterface()
-    cli.run()
+    # 检查是否启用Debug模式
+    debug_env = os.getenv('WHAT2EAT_DEBUG', 'false').lower()
+    if debug_env in ('true', '1', 'yes', 'on'):
+        set_debug_mode(True)
+        debug("Debug模式已启用")
+    
+    try:
+        cli = CLIInterface()
+        cli.run()
+    except Exception as e:
+        error(f"程序启动失败: {e}")
+        print(f"❌ 程序启动失败: {e}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
