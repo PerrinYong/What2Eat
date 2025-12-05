@@ -30,17 +30,20 @@ class CLIInterface:
         debug("CLIInterface 初始化完成")
     
     def _load_data(self):
-        """加载菜品数据"""
-        debug("开始加载菜品数据")
+        """初始化ChatBot"""
+        debug("开始初始化ChatBot")
         try:
-            dishes = DishLoader.get_default_dishes()
-            info(f"成功加载 {len(dishes)} 道菜品")
-            print(f"✅ 成功加载 {len(dishes)} 道菜品")
-            self.chatbot = ChatBot(dishes)
+            # 创建菜品数据提供者
+            dish_provider = DishLoader.create_service_provider()
+            
+            # 初始化ChatBot（不再需要预加载菜品数据）
+            self.chatbot = ChatBot(dish_provider=dish_provider)
+            info("ChatBot初始化完成")
+            print("✅ ChatBot初始化完成")
             debug("聊天机器人初始化完成")
         except Exception as e:
-            error(f"加载菜品数据失败: {e}")
-            print(f"❌ 加载菜品数据失败: {e}")
+            error(f"初始化ChatBot失败: {e}")
+            print(f"❌ 初始化ChatBot失败: {e}")
             sys.exit(1)
     
     def run(self):

@@ -4,7 +4,7 @@ ChatBot Interface
 Main chatbot class that integrates state machine with decision engine.
 """
 
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Callable
 from src.models import UserContext, DecisionResult, Dish
 from src.decision import DecisionEngine
 from src.interaction.state_machine import DialogueStateMachine, DialogueNode, QuestionType
@@ -14,21 +14,27 @@ from src.utils import debug, info, error
 class ChatBot:
     """聊天机器人主类"""
     
-    def __init__(self, dishes: List[Dish]):
+    def __init__(self, 
+                 dish_provider: Optional[Callable[[UserContext], List[Dish]]] = None,
+                 decision_engine: Optional[DecisionEngine] = None,
+                 dialogue_config: Optional[Dict[str, Any]] = None):
         """
         初始化ChatBot
         
         Args:
-            dishes: 可选菜品列表
+            dish_provider: 菜品数据提供者（可选），接收UserContext返回List[Dish]，不传则使用默认加载器
+            decision_engine: 决策引擎（可选），不传则创建默认实例
+            dialogue_config: 对话流程配置（可选），不传则使用内置默认流程
         """
-        info(f"初始化ChatBot, 可用菜品数量: {len(dishes)}")
+        info("初始化ChatBot")
         
-        self.dishes = dishes
-        self.decision_engine = DecisionEngine()
-        self.state_machine = DialogueStateMachine()
+        self.dish_provider = dish_provider
+        self.decision_engine = decision_engine if decision_engine else DecisionEngine()
+        self.state_machine = DialogueStateMachine(config=dialogue_config)
         self.current_result: Optional[DecisionResult] = None
         
         debug("决策引擎和状态机初始化完成")
+        debug(f"状态机包含的节点: {list(self.state_machine.nodes.keys())}")
         
         # 重写状态机中run_scoring节点的动作处理器
         if "run_scoring" in self.state_machine.nodes:
@@ -36,6 +42,7 @@ class ChatBot:
             debug("状态机评分处理器绑定完成")
         else:
             error("找不到run_scoring节点")
+            error(f"可用节点列表: {list(self.state_machine.nodes.keys())}")
     
     def start_conversation(self) -> Dict[str, Any]:
         """
@@ -46,7 +53,7 @@ class ChatBot:
         """
         info("开始新的对话会话")
         node = self.state_machine.start_conversation()
-        debug(f"初始对话状态: {node.type.value if hasattr(node, 'type') else 'unknown'}")
+        debug(f"初始对话状态: {node.question_type.value if node else 'unknown'}")
         return self._node_to_dict(node)
     
     def process_user_response(self, selected_values: List[str]) -> Dict[str, Any]:
@@ -103,7 +110,11 @@ class ChatBot:
             user_context = self._context_data_to_user_context(context_data)
             debug(f"转换为UserContext: mode={user_context.mode.value}")
             
-            self.current_result = self.decision_engine.decide(self.dishes, user_context)
+            # 动态获取菜品数据
+            dishes = self._get_dishes(user_context)
+            debug(f"获取到菜品数量: {len(dishes)}")
+            
+            self.current_result = self.decision_engine.decide(dishes, user_context)
             info(f"决策完成: {self.current_result.recommended_dish.name if self.current_result.recommended_dish else 'None'}")
             
         except Exception as e:
@@ -139,6 +150,22 @@ class ChatBot:
         debug(f"创建UserContext成功, 模式: {user_context.mode.value}")
         
         return user_context
+    
+    def _get_dishes(self, user_context: UserContext) -> List[Dish]:
+        """获取菜品数据"""
+        debug("开始获取菜品数据")
+        
+        if self.dish_provider:
+            debug("使用自定义菜品提供者")
+            dishes = self.dish_provider(user_context)
+        else:
+            debug("使用默认菜品加载器")
+            # 导入DishLoader并使用默认数据
+            from src.data_loader import DishLoader
+            dishes = DishLoader.get_default_dishes()
+        
+        info(f"获取菜品数据完成: {len(dishes)} 道菜品")
+        return dishes
     
     def _node_to_dict(self, node: DialogueNode) -> Dict[str, Any]:
         """将对话节点转换为字典"""
@@ -205,8 +232,13 @@ class ChatBot:
         if not self.state_machine.is_finished():
             return {"status": "error", "message": "对话还未完成"}
         
+        # 重新获取菜品数据并清除显示状态
+        context_data = self.state_machine.get_context()
+        user_context = self._context_data_to_user_context(context_data)
+        dishes = self._get_dishes(user_context)
+        
         # 清除本轮已显示状态
-        for dish in self.dishes:
+        for dish in dishes:
             dish.user_state.shown_this_session = False
         
         # 重新执行决策

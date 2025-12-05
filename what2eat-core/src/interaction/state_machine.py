@@ -5,8 +5,10 @@ Based on the conversation flow design from the documentation.
 """
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Any, Callable
+from typing import Dict, List, Optional, Any, Callable, Union
 from enum import Enum
+from pathlib import Path
+import json
 from src.utils import debug, info, error
 
 
@@ -49,13 +51,21 @@ class DialogueNode:
 class DialogueStateMachine:
     """对话状态机"""
     
-    def __init__(self):
+    def __init__(self, config: Optional[Dict[str, Any]] = None):
         self.nodes: Dict[str, DialogueNode] = {}
         self.current_node: str = ""
         self.start_node: str = ""
         self.end_node: str = ""
         self.context: Dict[str, Any] = {}
-        self._setup_default_flow()
+        
+        if config:
+            # 使用外部 JSON 配置初始化
+            info("使用 JSON 配置初始化对话状态机")
+            self._load_from_dict_instance(config)
+        else:
+            # 使用硬编码默认流程（兼容旧逻辑）
+            info("使用内置默认流程初始化对话状态机")
+            self._setup_default_flow()
     
     def _setup_default_flow(self):
         """设置默认的对话流程"""
@@ -75,6 +85,135 @@ class DialogueStateMachine:
         
         self.start_node = "ask_meal_type"
         self.end_node = "run_scoring"
+    
+    @classmethod
+    def load_from_json_file(cls, path: Union[str, Path]):
+        """从 JSON 文件加载对话配置"""
+        path = Path(path)
+        debug(f"从文件加载对话配置: {path}")
+        with path.open("r", encoding="utf-8") as f:
+            config = json.load(f)
+        return cls.load_from_dict(config)
+    
+    @classmethod
+    def load_from_dict(cls, config: Dict[str, Any]):
+        """
+        从 dict 加载对话配置
+        期望结构：
+        {
+            "start_node": "...",
+            "end_node": "...",
+            "nodes": [ { 节点配置 }, ... ]
+        }
+        """
+        debug(f"加载对话配置: keys={list(config.keys())}")
+        
+        instance = cls()
+        instance.nodes.clear()
+        instance.context = {}
+        
+        instance.start_node = config.get("start_node", "")
+        instance.end_node = config.get("end_node", "")
+        
+        for node_cfg in config.get("nodes", []):
+            node_id = node_cfg["id"]
+            question = node_cfg.get("question", "")
+            qtype_str = node_cfg.get("question_type", "single_choice")
+            
+            try:
+                question_type = QuestionType(qtype_str)
+            except ValueError:
+                error(f"未知的 question_type: {qtype_str}，默认使用 single_choice")
+                question_type = QuestionType.SINGLE_CHOICE
+            
+            # 构建 options
+            options: List[DialogueOption] = []
+            for opt_cfg in node_cfg.get("options", []):
+                option = DialogueOption(
+                    label=opt_cfg["label"],
+                    value=opt_cfg["value"],
+                    set_values=opt_cfg.get("set_values") or {},
+                    next_node=opt_cfg.get("next_node")
+                )
+                options.append(option)
+            
+            node = DialogueNode(
+                id=node_id,
+                question=question,
+                question_type=question_type,
+                options=options,
+                on_submit=node_cfg.get("on_submit"),
+                next_node=node_cfg.get("next_node"),
+                # action_handler 在 ChatBot 里按 id 绑定，这里保持 None
+                action_handler=None
+            )
+            
+            instance.nodes[node_id] = node
+            debug(f"创建节点: {node_id}, 类型: {question_type.value}, options={len(options)}")
+        
+        # 初始化 current_node
+        instance.current_node = instance.start_node
+        info(f"对话配置加载完成: start_node={instance.start_node}, end_node={instance.end_node}, 节点总数={len(instance.nodes)}")
+        
+        return instance
+    
+    def _load_from_dict_instance(self, config: Dict[str, Any]):
+        """
+        实例方法版本：从 dict 加载对话配置
+        期望结构：
+        {
+            "start_node": "...",
+            "end_node": "...",
+            "nodes": [ { 节点配置 }, ... ]
+        }
+        """
+        debug(f"加载对话配置: keys={list(config.keys())}")
+        
+        self.nodes.clear()
+        self.context = {}
+        
+        self.start_node = config.get("start_node", "")
+        self.end_node = config.get("end_node", "")
+        
+        for node_cfg in config.get("nodes", []):
+            node_id = node_cfg["id"]
+            question = node_cfg.get("question", "")
+            qtype_str = node_cfg.get("question_type", "single_choice")
+            
+            try:
+                question_type = QuestionType(qtype_str)
+            except ValueError:
+                error(f"未知的 question_type: {qtype_str}，默认使用 single_choice")
+                question_type = QuestionType.SINGLE_CHOICE
+            
+            # 构建 options
+            options: List[DialogueOption] = []
+            for opt_cfg in node_cfg.get("options", []):
+                option = DialogueOption(
+                    label=opt_cfg["label"],
+                    value=opt_cfg["value"],
+                    set_values=opt_cfg.get("set_values") or {},
+                    next_node=opt_cfg.get("next_node")
+                )
+                options.append(option)
+            
+            node = DialogueNode(
+                id=node_id,
+                question=question,
+                question_type=question_type,
+                options=options,
+                on_submit=node_cfg.get("on_submit"),
+                next_node=node_cfg.get("next_node"),
+                # action_handler 在 ChatBot 里按 id 绑定，这里保持 None
+                action_handler=None
+            )
+            
+            self.nodes[node_id] = node
+            debug(f"创建节点: {node_id}, 类型: {question_type.value}, options={len(options)}")
+        
+        # 初始化 current_node
+        self.current_node = self.start_node
+        info(f"对话配置加载完成: start_node={self.start_node}, end_node={self.end_node}, 节点总数={len(self.nodes)}")
     
     def _create_meal_type_node(self):
         """创建餐别选择节点"""

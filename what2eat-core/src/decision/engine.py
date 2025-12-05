@@ -19,13 +19,27 @@ class DecisionEngine:
     """决策引擎主类"""
     
     def __init__(self):
-        self.scorers: Dict[DecisionMode, BaseScorer] = {
-            DecisionMode.COMMON: CommonScorer(),
-            DecisionMode.HAPPY: HappyScorer(), 
-            DecisionMode.HEALTH: HealthScorer(),
-            DecisionMode.CONVENIENT: ConvenientScorer(),
-            DecisionMode.EXPLORE: ExploreScorer()
-        }
+        self._scorers: Dict[DecisionMode, BaseScorer] = {}
+    
+    def _get_scorer(self, mode: DecisionMode) -> BaseScorer:
+        """懒加载获取评分器"""
+        if mode not in self._scorers:
+            debug(f"创建评分器实例: {mode.value}")
+            if mode == DecisionMode.COMMON:
+                self._scorers[mode] = CommonScorer()
+            elif mode == DecisionMode.HAPPY:
+                self._scorers[mode] = HappyScorer()
+            elif mode == DecisionMode.HEALTH:
+                self._scorers[mode] = HealthScorer()
+            elif mode == DecisionMode.CONVENIENT:
+                self._scorers[mode] = ConvenientScorer()
+            elif mode == DecisionMode.EXPLORE:
+                self._scorers[mode] = ExploreScorer()
+            else:
+                error(f"未知的决策模式: {mode}")
+                raise ValueError(f"未知的决策模式: {mode}")
+        
+        return self._scorers[mode]
     
     def decide(self, dishes: List[Dish], context: UserContext) -> DecisionResult:
         """
@@ -56,7 +70,7 @@ class DecisionEngine:
             )
         
         # 步骤2: 获取对应模式的评分器
-        scorer = self.scorers[context.mode]
+        scorer = self._get_scorer(context.mode)
         debug(f"步骤2: 使用评分器 {scorer.__class__.__name__}")
         
         # 步骤3: 特殊处理探索模式的候选池构造
