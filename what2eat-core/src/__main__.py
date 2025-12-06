@@ -118,7 +118,8 @@ class CLIInterface:
         print()
         
         if question_type == "multi_choice":
-            print("💡 提示: 可以选择多个选项，用逗号分隔（如: 1,3），或直接按Enter跳过")
+            print("💡 提示: 可以选择多个选项，用逗号分隔（如: 1,3,5），或直接按Enter跳过")
+            print("          如果只选一个，直接输入数字即可（如: 2）")
         
         # 获取用户输入
         while True:

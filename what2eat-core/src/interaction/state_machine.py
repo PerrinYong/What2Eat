@@ -514,6 +514,16 @@ class DialogueStateMachine:
         """处理多选"""
         debug(f"处理多选节点: {node.id}, 选择值: {selected_values}")
         
+        # 1) 先应用每个被选中 option 的 set_values
+        if selected_values:
+            selected_set = set(selected_values)
+            for opt in node.options:
+                if opt.value in selected_set and opt.set_values:
+                    debug(f"多选项 {opt.value} 应用 set_values: {opt.set_values}")
+                    for key, value in opt.set_values.items():
+                        self._set_context_value(key, value)
+        
+        # 2) 再应用 on_submit 配置（用于复杂规则 / 默认值）
         if not node.on_submit:
             debug("多选节点没有on_submit配置")
             return None
@@ -562,7 +572,7 @@ class DialogueStateMachine:
         return None
     
     def _set_context_value(self, key: str, value: Any):
-        """设置上下文值，支持嵌套key（如 taboos.no_spicy）"""
+        """设置上下文值，支持嵌套key（如 taboos.no_spicy）和列表追加操作"""
         if '.' in key:
             parts = key.split('.')
             current = self.context
@@ -573,10 +583,23 @@ class DialogueStateMachine:
                     current[part] = {}
                 current = current[part]
             
-            # 设置最终值
-            current[parts[-1]] = value
+            leaf_key = parts[-1]
         else:
-            self.context[key] = value
+            current = self.context
+            leaf_key = key
+        
+        # 支持列表追加操作：{"__op__": "append", "value": xxx}
+        if isinstance(value, dict) and value.get("__op__") == "append":
+            v = value.get("value")
+            lst = current.get(leaf_key)
+            if not isinstance(lst, list):
+                lst = []
+            lst.append(v)
+            current[leaf_key] = lst
+            debug(f"列表追加操作: {key} += {v}, 结果: {lst}")
+        else:
+            # 直接赋值
+            current[leaf_key] = value
     
     def is_finished(self) -> bool:
         """检查对话是否结束"""

@@ -483,6 +483,72 @@
       ]
     },
     {
+      "id": "ask_happy_taste_multi",
+      "question": "那今天这顿，在味道上你更想偏向哪些？（可多选，没有就直接下一步）",
+      "question_type": "multi_choice",
+      "options": [
+        {
+          "label": "🌶️ 想吃点辣的",
+          "value": "want_spicy",
+          "set_values": {
+            "dimensions.spicy.is_hard": false,
+            "dimensions.spicy.value": 2
+          }
+        },
+        {
+          "label": "🍯 稍微甜一点",
+          "value": "want_sweet",
+          "set_values": {
+            "dimensions.sweet.is_hard": false,
+            "dimensions.sweet.value": 1.5
+          }
+        },
+        {
+          "label": "🍋 酸爽一点，开开胃",
+          "value": "want_sour",
+          "set_values": {
+            "dimensions.sour.is_hard": false,
+            "dimensions.sour.value": 1.5
+          }
+        },
+        {
+          "label": "🧂 咸香一点，下饭",
+          "value": "want_salty",
+          "set_values": {
+            "dimensions.salty.is_hard": false,
+            "dimensions.salty.value": 1.5
+          }
+        },
+        {
+          "label": "💪 多点肉 / 蛋白丰富一点",
+          "value": "want_meaty",
+          "set_values": {
+            "dimensions.protein.is_hard": false,
+            "dimensions.protein.value": 2
+          }
+        },
+        {
+          "label": "🥗 总体还是偏清淡一点",
+          "value": "want_light",
+          "set_values": {
+            "dimensions.oil.is_hard": false,
+            "dimensions.oil.value": -1
+          }
+        },
+        {
+          "label": "✅ 没特别要求",
+          "value": "no_special",
+          "set_values": {}
+        }
+      ],
+      "on_submit": {
+        "default_set_if_none_selected": {
+          "flavor_preference": "none"
+        },
+        "next": "run_scoring"
+      }
+    },
+    {
       "id": "ask_flavor_preference",
       "question": "今天想吃的整体口味偏哪一边？",
       "question_type": "single_choice",
@@ -493,7 +559,7 @@
           "set_values": {
             "flavor_preference": "heavy"
           },
-          "next_node": "run_scoring"
+          "next_node": "ask_happy_taste_multi"
         },
         {
           "label": "🥗 清淡一点，负担小一点",
@@ -501,7 +567,7 @@
           "set_values": {
             "flavor_preference": "light"
           },
-          "next_node": "run_scoring"
+          "next_node": "ask_happy_taste_multi"
         },
         {
           "label": "✅ 没要求，看你怎么搭",
@@ -509,7 +575,7 @@
           "set_values": {
             "flavor_preference": "none"
           },
-          "next_node": "run_scoring"
+          "next_node": "ask_happy_taste_multi"
         }
       ]
     },
