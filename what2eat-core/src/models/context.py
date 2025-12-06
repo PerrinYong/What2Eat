@@ -4,8 +4,9 @@ User Context Data Model
 Based on the user context structure from V1-功能-字段与评分模型设计-1.md
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
+from typing import Dict, Any
 from src.models.dish import MealType, SceneType
 
 
@@ -53,6 +54,17 @@ class ExploreRiskPreference(Enum):
 
 
 @dataclass
+class DimensionPreference:
+    """
+    用户在某个维度上的偏好：
+    - is_hard: 是否硬性约束
+    - value: 如果是硬性，一般 0/1；如果是软性，[-3,3] 或其它约定
+    """
+    is_hard: bool = False
+    value: float = 0.0
+
+
+@dataclass
 class UserTaboos:
     """用户禁忌"""
     no_spicy: bool = False       # 不吃辣
@@ -79,6 +91,12 @@ class UserContext:
     time_pressure: TimePressure = TimePressure.NORMAL  # 时间压力（可选）
     explore_risk_preference: ExploreRiskPreference = ExploreRiskPreference.BALANCED  # 探索风险偏好
     
+    # ✅ 新增：维度偏好表
+    dimensions: Dict[str, DimensionPreference] = field(default_factory=dict)
+    
+    # 扩展字段（如果需要）
+    extra: Dict[str, Any] = field(default_factory=dict)
+    
     def __post_init__(self):
         if self.taboos is None:
             self.taboos = UserTaboos()
@@ -90,25 +108,49 @@ class UserContext:
                 return value.value
             return value
         
-        def dataclass_to_dict(obj):
-            if hasattr(obj, '__dataclass_fields__'):
-                result = {}
-                for field_name in obj.__dataclass_fields__:
-                    field_value = getattr(obj, field_name)
-                    if hasattr(field_value, '__dataclass_fields__'):
-                        result[field_name] = dataclass_to_dict(field_value)
-                    else:
-                        result[field_name] = enum_to_str(field_value)
-                return result
-            return enum_to_str(obj)
-        
-        return dataclass_to_dict(self)
+        result = {}
+        # 原有字段序列化
+        result["meal_type"] = self.meal_type.value
+        result["place"] = self.place.value
+        result["fullness_level"] = self.fullness_level.value
+        result["flavor_preference"] = self.flavor_preference.value
+        result["mode"] = self.mode.value
+        result["health_goal"] = self.health_goal.value
+        result["time_pressure"] = self.time_pressure.value
+        result["explore_risk_preference"] = self.explore_risk_preference.value
+        result["taboos"] = {
+            k: getattr(self.taboos, k)
+            for k in self.taboos.__dataclass_fields__.keys()
+        }
+        # 维度偏好
+        result["dimensions"] = {
+            name: {
+                "is_hard": pref.is_hard,
+                "value": pref.value,
+            }
+            for name, pref in self.dimensions.items()
+        }
+        # extra 直接摊平或者作为子字典都行，这里简单放进去
+        result["extra"] = self.extra
+        return result
     
     @classmethod
     def from_dict(cls, data: dict):
         """从字典创建UserContext对象"""
         taboos_data = data.get('taboos', {})
         taboos = UserTaboos(**taboos_data)
+
+        # ✅ 解析维度偏好
+        dimensions_data = data.get("dimensions", {}) or {}
+        dimensions: Dict[str, DimensionPreference] = {}
+        for name, v in dimensions_data.items():
+            if isinstance(v, dict):
+                dimensions[name] = DimensionPreference(
+                    is_hard=v.get("is_hard", v.get("hard", False)),
+                    value=v.get("value", 0.0)
+                )
+
+        extra = data.get("extra", {}) or {}
         
         return cls(
             meal_type=MealType(data.get('meal_type', 'lunch')),
@@ -119,5 +161,7 @@ class UserContext:
             mode=DecisionMode(data.get('mode', 'happy')),
             health_goal=HealthGoal(data.get('health_goal', 'maintain')),
             time_pressure=TimePressure(data.get('time_pressure', 'normal')),
-            explore_risk_preference=ExploreRiskPreference(data.get('explore_risk_preference', 'balanced'))
+            explore_risk_preference=ExploreRiskPreference(data.get('explore_risk_preference', 'balanced')),
+            dimensions=dimensions,
+            extra=extra,
         )

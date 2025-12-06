@@ -7,11 +7,16 @@ Main decision engine that orchestrates filtering, scoring, and recommendation lo
 import random
 from typing import List, Dict, Tuple
 from src.models import Dish, UserContext, DecisionMode, DecisionResult, ExploreRiskPreference
+from src.models.context import DimensionPreference
 from src.decision.filters import SceneFilter
-from src.decision.scorers import (
-    BaseScorer, CommonScorer, HappyScorer, HealthScorer, 
-    ConvenientScorer, ExploreScorer
+from src.decision.dimensions import DIMENSIONS, DimensionDef
+from src.decision.utils import get_nested_attr
+from src.decision.generic_scorer import GenericDimensionScorer
+from src.decision.mode_wrappers import (
+    CommonWrapperScorer, HappyWrapperScorer, HealthWrapperScorer,
+    ConvenientWrapperScorer, ExploreWrapperScorer
 )
+from src.decision.scorers import BaseScorer
 from src.utils import debug, info, error
 
 
@@ -25,16 +30,21 @@ class DecisionEngine:
         """懒加载获取评分器"""
         if mode not in self._scorers:
             debug(f"创建评分器实例: {mode.value}")
+            
+            # 创建通用维度评分器
+            generic_scorer = GenericDimensionScorer(mode.value)
+            
+            # 根据模式包装成对应的专用评分器
             if mode == DecisionMode.COMMON:
-                self._scorers[mode] = CommonScorer()
+                self._scorers[mode] = CommonWrapperScorer(generic_scorer)
             elif mode == DecisionMode.HAPPY:
-                self._scorers[mode] = HappyScorer()
+                self._scorers[mode] = HappyWrapperScorer(generic_scorer)
             elif mode == DecisionMode.HEALTH:
-                self._scorers[mode] = HealthScorer()
+                self._scorers[mode] = HealthWrapperScorer(generic_scorer)
             elif mode == DecisionMode.CONVENIENT:
-                self._scorers[mode] = ConvenientScorer()
+                self._scorers[mode] = ConvenientWrapperScorer(generic_scorer)
             elif mode == DecisionMode.EXPLORE:
-                self._scorers[mode] = ExploreScorer()
+                self._scorers[mode] = ExploreWrapperScorer(generic_scorer)
             else:
                 error(f"未知的决策模式: {mode}")
                 raise ValueError(f"未知的决策模式: {mode}")
@@ -67,6 +77,20 @@ class DecisionEngine:
                 alternative_dishes=[],
                 decision_mode=context.mode.value,
                 reasoning="没有找到符合条件的菜品"
+            )
+
+        # 步骤1.5：硬性维度过滤
+        debug("步骤1.5: 应用硬性维度过滤")
+        filtered_dishes = self._apply_hard_constraints(filtered_dishes, context)
+        debug(f"硬性维度过滤后菜品数: {len(filtered_dishes)}")
+        
+        if not filtered_dishes:
+            error("所有菜品都被硬性条件过滤掉了")
+            return DecisionResult(
+                recommended_dish=None,
+                alternative_dishes=[],
+                decision_mode=context.mode.value,
+                reasoning="没有找到满足硬性条件的菜品"
             )
         
         # 步骤2: 获取对应模式的评分器
@@ -141,6 +165,97 @@ class DecisionEngine:
             decision_mode=context.mode.value,
             reasoning="无法生成推荐"
         )
+    
+    def _apply_hard_constraints(self, dishes: List[Dish], context: UserContext) -> List[Dish]:
+        """应用所有硬性维度，过滤掉不满足的菜品"""
+        if not context.dimensions:
+            debug("没有维度偏好，跳过硬性约束过滤")
+            return dishes
+        
+        hard_prefs = {
+            name: pref
+            for name, pref in context.dimensions.items()
+            if pref.is_hard
+        }
+        
+        if not hard_prefs:
+            debug("没有硬性维度偏好，跳过硬性约束过滤")
+            return dishes
+
+        debug(f"应用 {len(hard_prefs)} 个硬性约束: {list(hard_prefs.keys())}")
+
+        def passes_all_hard_constraints(dish: Dish) -> bool:
+            """检查菜品是否通过所有硬性约束"""
+            for dim_name, pref in hard_prefs.items():
+                dim_def = DIMENSIONS.get(dim_name)
+                if not dim_def:
+                    debug(f"未找到维度定义: {dim_name}，跳过检查")
+                    continue
+                
+                if not self._check_hard_constraint(dim_def, pref, dish):
+                    debug(f"菜品 '{dish.name}' 不满足硬性约束 '{dim_name}'")
+                    return False
+            return True
+
+        filtered = [dish for dish in dishes if passes_all_hard_constraints(dish)]
+        debug(f"硬性约束过滤: {len(dishes)} → {len(filtered)} 道菜品")
+        return filtered
+
+    def _check_hard_constraint(self, dim_def: DimensionDef,
+                              pref: DimensionPreference, dish: Dish) -> bool:
+        """
+        检查单个硬性约束
+        
+        Args:
+            dim_def: 维度定义
+            pref: 用户偏好（硬性）
+            dish: 菜品对象
+            
+        Returns:
+            是否通过硬性约束
+        """
+        dish_value = get_nested_attr(dish, dim_def.dish_field, None)
+        if dish_value is None:
+            debug(f"菜品 '{dish.name}' 缺少维度 '{dim_def.name}' 数据，视为不通过")
+            return False  # 没数据就当不通过
+
+        # 针对某些维度的自定义硬性规则
+        if dim_def.name == "spicy":
+            # 辣度硬性约束的特殊处理
+            if pref.value == 0:
+                # 一点辣都不行
+                return dish_value <= 0.0
+            elif pref.value == 1:
+                # 最多微辣
+                return dish_value <= 1.0
+            else:
+                # 其它情况当作软性处理，这里不做硬过滤
+                return True
+
+        # 通用硬性规则
+        if pref.value <= 0:
+            # value<=0 表示不启用硬性约束，只做软性
+            return True
+
+        # 基于维度方向的通用规则
+        v_min, v_max = dim_def.value_range
+        mid = (v_min + v_max) / 2.0
+
+        if dim_def.score_type == "monotonic":
+            if dim_def.direction > 0:
+                # 越大越好的维度，硬性要求至少达到中位数
+                return dish_value >= mid
+            else:
+                # 越小越好的维度，硬性要求不超过中位数
+                return dish_value <= mid
+        else:
+            # target_match 类型的维度，硬性要求与理想值的距离不超过一定范围
+            # 将偏好值映射为目标值
+            norm = (pref.value + 3.0) / 6.0
+            target = v_min + norm * (v_max - v_min)
+            # 允许的偏离范围：总范围的1/4
+            tolerance = (v_max - v_min) * 0.25
+            return abs(dish_value - target) <= tolerance
     
     def _build_explore_candidates(self, dishes: List[Dish], context: UserContext) -> List[Dish]:
         """为探索模式构建候选池"""

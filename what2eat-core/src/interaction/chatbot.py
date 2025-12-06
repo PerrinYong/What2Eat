@@ -4,6 +4,8 @@ ChatBot Interface
 Main chatbot class that integrates state machine with decision engine.
 """
 
+import json
+from pathlib import Path
 from typing import List, Optional, Dict, Any, Callable
 from src.models import UserContext, DecisionResult, Dish
 from src.decision import DecisionEngine
@@ -24,12 +26,17 @@ class ChatBot:
         Args:
             dish_provider: 菜品数据提供者（可选），接收UserContext返回List[Dish]，不传则使用默认加载器
             decision_engine: 决策引擎（可选），不传则创建默认实例
-            dialogue_config: 对话流程配置（可选），不传则使用内置默认流程
+            dialogue_config: 对话流程配置（可选），不传则使用默认维度配置文件
         """
         info("初始化ChatBot")
         
         self.dish_provider = dish_provider
         self.decision_engine = decision_engine if decision_engine else DecisionEngine()
+        
+        # 如果没有提供配置，使用默认的维度配置文件
+        if dialogue_config is None:
+            dialogue_config = self._load_default_config()
+        
         self.state_machine = DialogueStateMachine(config=dialogue_config)
         self.current_result: Optional[DecisionResult] = None
         
@@ -43,6 +50,24 @@ class ChatBot:
         else:
             error("找不到run_scoring节点")
             error(f"可用节点列表: {list(self.state_machine.nodes.keys())}")
+    
+    def _load_default_config(self) -> Dict[str, Any]:
+        """加载默认的对话配置文件"""
+        try:
+            # 尝试加载维度版配置文件
+            config_path = Path(__file__).parent.parent.parent / "configs" / "dialogue_flow_dimension_v1.json"
+            info(f"加载默认配置文件: {config_path}")
+            
+            with open(config_path, 'r', encoding='utf-8') as f:
+                config = json.load(f)
+            
+            debug("成功加载维度配置文件")
+            return config
+            
+        except Exception as e:
+            error(f"加载默认配置文件失败: {e}")
+            info("回退到硬编码默认流程")
+            return None  # 回退到硬编码流程
     
     def start_conversation(self) -> Dict[str, Any]:
         """
@@ -131,23 +156,26 @@ class ChatBot:
         """将上下文数据转换为UserContext对象"""
         debug(f"转换上下文数据: {context_data}")
         
-        # 处理默认值
-        processed_data = {
-            'meal_type': context_data.get('meal_type', 'lunch'),
-            'place': context_data.get('place', 'takeaway'),
-            'fullness_level': context_data.get('fullness_level', 'normal'),
-            'flavor_preference': context_data.get('flavor_preference', 'none'),
-            'mode': context_data.get('mode', 'happy'),
-            'health_goal': context_data.get('health_goal', 'maintain'),
-            'time_pressure': context_data.get('time_pressure', 'normal'),
-            'explore_risk_preference': context_data.get('explore_risk_preference', 'balanced'),
-            'taboos': context_data.get('taboos', {})
-        }
+        # 保留所有字段，包括 dimensions
+        processed_data = dict(context_data)
+
+        # 补默认值
+        processed_data.setdefault('meal_type', 'lunch')
+        processed_data.setdefault('place', 'takeaway')
+        processed_data.setdefault('fullness_level', 'normal')
+        processed_data.setdefault('flavor_preference', 'none')
+        processed_data.setdefault('mode', 'happy')
+        processed_data.setdefault('health_goal', 'maintain')
+        processed_data.setdefault('time_pressure', 'normal')
+        processed_data.setdefault('explore_risk_preference', 'balanced')
+        processed_data.setdefault('taboos', context_data.get('taboos', {}))
+        processed_data.setdefault('dimensions', context_data.get('dimensions', {}))
+        processed_data.setdefault('extra', context_data.get('extra', {}))
         
         debug(f"处理后的数据: {processed_data}")
         
         user_context = UserContext.from_dict(processed_data)
-        debug(f"创建UserContext成功, 模式: {user_context.mode.value}")
+        debug(f"创建UserContext成功, 模式: {user_context.mode.value}, dimensions: {list(user_context.dimensions.keys())}")
         
         return user_context
     

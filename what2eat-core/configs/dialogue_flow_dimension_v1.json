@@ -1,0 +1,607 @@
+{
+  "start_node": "ask_meal_type",
+  "end_node": "run_scoring",
+  "nodes": [
+    {
+      "id": "ask_meal_type",
+      "question": "咱们现在是在决定哪一顿呢？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🥐 早餐",
+          "value": "breakfast",
+          "set_values": {
+            "meal_type": "breakfast"
+          },
+          "next_node": "ask_place"
+        },
+        {
+          "label": "🍱 午餐",
+          "value": "lunch",
+          "set_values": {
+            "meal_type": "lunch"
+          },
+          "next_node": "ask_place"
+        },
+        {
+          "label": "🍲 晚餐",
+          "value": "dinner",
+          "set_values": {
+            "meal_type": "dinner"
+          },
+          "next_node": "ask_place"
+        },
+        {
+          "label": "🌙 宵夜",
+          "value": "late_night",
+          "set_values": {
+            "meal_type": "late_night"
+          },
+          "next_node": "ask_place"
+        }
+      ]
+    },
+    {
+      "id": "ask_place",
+      "question": "你打算怎么解决这一顿？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🏠 出去吃（堂食）",
+          "value": "dine_in",
+          "set_values": {
+            "place": "dine_in"
+          },
+          "next_node": "ask_fullness"
+        },
+        {
+          "label": "🚚 点外卖",
+          "value": "takeaway",
+          "set_values": {
+            "place": "takeaway"
+          },
+          "next_node": "ask_fullness"
+        },
+        {
+          "label": "🍳 在家/公司自己做",
+          "value": "cook",
+          "set_values": {
+            "place": "cook"
+          },
+          "next_node": "ask_fullness"
+        }
+      ]
+    },
+    {
+      "id": "ask_fullness",
+      "question": "这顿你想吃到什么程度？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🥗 垫一垫肚子就好（清淡一点）",
+          "value": "light",
+          "set_values": {
+            "fullness_level": "light"
+          },
+          "next_node": "ask_spicy_taboo"
+        },
+        {
+          "label": "🍱 正常吃饱",
+          "value": "normal",
+          "set_values": {
+            "fullness_level": "normal"
+          },
+          "next_node": "ask_spicy_taboo"
+        },
+        {
+          "label": "🍚 今天想吃饱一点/扎实一点",
+          "value": "heavy",
+          "set_values": {
+            "fullness_level": "heavy"
+          },
+          "next_node": "ask_spicy_taboo"
+        }
+      ]
+    },
+    {
+      "id": "ask_spicy_taboo",
+      "question": "关于「辣」，你有什么雷区吗？",
+      "question_type": "multi_choice",
+      "options": [
+        {
+          "label": "🚫 不吃辣",
+          "value": "no_spicy"
+        },
+        {
+          "label": "🌶️ 可以微辣，但别太辣",
+          "value": "no_too_spicy"
+        },
+        {
+          "label": "✅ 辣无所谓",
+          "value": "no_limit"
+        }
+      ],
+      "on_submit": {
+        "set_from_selection": [
+          {
+            "value": "no_spicy",
+            "set": {
+              "taboos.no_spicy": true,
+              "taboos.no_too_spicy": false
+            }
+          },
+          {
+            "value": "no_too_spicy",
+            "set": {
+              "taboos.no_spicy": false,
+              "taboos.no_too_spicy": true
+            }
+          },
+          {
+            "value": "no_limit",
+            "set": {
+              "taboos.no_spicy": false,
+              "taboos.no_too_spicy": false
+            }
+          }
+        ],
+        "default_set_if_none_selected": {
+          "taboos.no_spicy": false,
+          "taboos.no_too_spicy": false
+        },
+        "next": "ask_greasy_taboo"
+      }
+    },
+    {
+      "id": "ask_greasy_taboo",
+      "question": "今天「油腻程度」有什么要求吗？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🧈 尽量别太油",
+          "value": "less_greasy",
+          "set_values": {
+            "taboos.no_too_greasy": true
+          },
+          "next_node": "ask_ingredient_taboo"
+        },
+        {
+          "label": "✅ 正常就行",
+          "value": "normal",
+          "set_values": {
+            "taboos.no_too_greasy": false
+          },
+          "next_node": "ask_ingredient_taboo"
+        },
+        {
+          "label": "✅ 无所谓",
+          "value": "no_limit",
+          "set_values": {
+            "taboos.no_too_greasy": false
+          },
+          "next_node": "ask_ingredient_taboo"
+        }
+      ]
+    },
+    {
+      "id": "ask_ingredient_taboo",
+      "question": "有没有「完全不吃」的东西？（可多选，没有就跳过）",
+      "question_type": "multi_choice",
+      "options": [
+        {
+          "label": "🐄 牛肉",
+          "value": "no_beef"
+        },
+        {
+          "label": "🐑 羊肉",
+          "value": "no_lamb"
+        },
+        {
+          "label": "🐟 海鲜",
+          "value": "no_seafood"
+        },
+        {
+          "label": "🥬 香菜",
+          "value": "no_coriander"
+        },
+        {
+          "label": "🫘 动物内脏",
+          "value": "no_offal"
+        },
+        {
+          "label": "✅ 目前没有",
+          "value": "none"
+        }
+      ],
+      "on_submit": {
+        "set_from_selection": [
+          {
+            "value": "no_beef",
+            "set": {
+              "taboos.no_beef": true
+            }
+          },
+          {
+            "value": "no_lamb",
+            "set": {
+              "taboos.no_lamb": true
+            }
+          },
+          {
+            "value": "no_seafood",
+            "set": {
+              "taboos.no_seafood": true
+            }
+          },
+          {
+            "value": "no_coriander",
+            "set": {
+              "taboos.no_coriander": true
+            }
+          },
+          {
+            "value": "no_offal",
+            "set": {
+              "taboos.no_offal": true
+            }
+          },
+          {
+            "value": "none",
+            "set": {
+              "taboos.no_beef": false,
+              "taboos.no_lamb": false,
+              "taboos.no_seafood": false,
+              "taboos.no_coriander": false,
+              "taboos.no_offal": false
+            }
+          }
+        ],
+        "default_set_if_none_selected": {
+          "taboos.no_beef": false,
+          "taboos.no_lamb": false,
+          "taboos.no_seafood": false,
+          "taboos.no_coriander": false,
+          "taboos.no_offal": false
+        },
+        "next": "ask_mode"
+      }
+    },
+    {
+      "id": "ask_mode",
+      "question": "你今天想要什么样的推荐？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "😊 快乐模式 - 想吃点好的",
+          "value": "happy",
+          "set_values": {
+            "mode": "happy"
+          },
+          "next_node": "ask_flavor_preference"
+        },
+        {
+          "label": "🥗 健康模式 - 注重营养",
+          "value": "health",
+          "set_values": {
+            "mode": "health"
+          },
+          "next_node": "ask_health_goal"
+        },
+        {
+          "label": "⚡ 方便模式 - 快速解决",
+          "value": "convenient",
+          "set_values": {
+            "mode": "convenient"
+          },
+          "next_node": "ask_time_pressure_optional"
+        },
+        {
+          "label": "🎲 探索模式 - 尝试新鲜",
+          "value": "explore",
+          "set_values": {
+            "mode": "explore"
+          },
+          "next_node": "ask_explore_risk_preference"
+        },
+        {
+          "label": "📅 常吃模式 - 熟悉口味",
+          "value": "common",
+          "set_values": {
+            "mode": "common"
+          },
+          "next_node": "run_scoring"
+        }
+      ]
+    },
+    {
+      "id": "ask_spicy_preference",
+      "question": "对于辣度，你的底线和偏好是？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🚫 一点辣都不能有（硬性要求）",
+          "value": "spicy_hard_no",
+          "set_values": {
+            "dimensions.spicy.is_hard": true,
+            "dimensions.spicy.value": 0
+          },
+          "next_node": "ask_oil_preference"
+        },
+        {
+          "label": "🌶️ 可以吃一点点辣，但总体偏清淡",
+          "value": "spicy_soft_light",
+          "set_values": {
+            "dimensions.spicy.is_hard": false,
+            "dimensions.spicy.value": -2
+          },
+          "next_node": "ask_oil_preference"
+        },
+        {
+          "label": "🌶️🌶️ 中等辣度最舒服",
+          "value": "spicy_soft_mid",
+          "set_values": {
+            "dimensions.spicy.is_hard": false,
+            "dimensions.spicy.value": 0
+          },
+          "next_node": "ask_oil_preference"
+        },
+        {
+          "label": "🌶️🌶️🌶️ 能吃辣，越辣越好",
+          "value": "spicy_soft_heavy",
+          "set_values": {
+            "dimensions.spicy.is_hard": false,
+            "dimensions.spicy.value": 3
+          },
+          "next_node": "ask_oil_preference"
+        },
+        {
+          "label": "🤷 对辣度无所谓",
+          "value": "spicy_neutral",
+          "set_values": {
+            "dimensions.spicy.is_hard": false,
+            "dimensions.spicy.value": 0
+          },
+          "next_node": "ask_oil_preference"
+        }
+      ]
+    },
+    {
+      "id": "ask_oil_preference",
+      "question": "对于油腻程度，你的偏好是？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "💡 清爽一点，不要太油腻",
+          "value": "oil_light",
+          "set_values": {
+            "dimensions.oil.is_hard": false,
+            "dimensions.oil.value": -2
+          },
+          "next_node": "ask_protein_preference"
+        },
+        {
+          "label": "🥘 正常的油腻程度就好",
+          "value": "oil_normal",
+          "set_values": {
+            "dimensions.oil.is_hard": false,
+            "dimensions.oil.value": 0
+          },
+          "next_node": "ask_protein_preference"
+        },
+        {
+          "label": "🍖 今天想吃点香的，油一点无所谓",
+          "value": "oil_rich",
+          "set_values": {
+            "dimensions.oil.is_hard": false,
+            "dimensions.oil.value": 1
+          },
+          "next_node": "ask_protein_preference"
+        },
+        {
+          "label": "🤷 对油腻程度无所谓",
+          "value": "oil_neutral",
+          "set_values": {
+            "dimensions.oil.is_hard": false,
+            "dimensions.oil.value": 0
+          },
+          "next_node": "ask_protein_preference"
+        }
+      ]
+    },
+    {
+      "id": "ask_protein_preference",
+      "question": "对于蛋白质含量，你的偏好是？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "💪 希望蛋白质丰富一些",
+          "value": "protein_high",
+          "set_values": {
+            "dimensions.protein.is_hard": false,
+            "dimensions.protein.value": 2
+          },
+          "next_node": "ask_taste_preference"
+        },
+        {
+          "label": "🥬 清淡一点，不一定要很多肉",
+          "value": "protein_low",
+          "set_values": {
+            "dimensions.protein.is_hard": false,
+            "dimensions.protein.value": -1
+          },
+          "next_node": "ask_taste_preference"
+        },
+        {
+          "label": "🤷 对蛋白质含量无特别要求",
+          "value": "protein_neutral",
+          "set_values": {
+            "dimensions.protein.is_hard": false,
+            "dimensions.protein.value": 0
+          },
+          "next_node": "ask_taste_preference"
+        }
+      ]
+    },
+    {
+      "id": "ask_taste_preference",
+      "question": "今天想要什么口感？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🍯 稍微甜一点的",
+          "value": "sweet_preference",
+          "set_values": {
+            "dimensions.sweet.is_hard": false,
+            "dimensions.sweet.value": 1.5
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "🧂 咸鲜口味的",
+          "value": "salty_preference",
+          "set_values": {
+            "dimensions.salty.is_hard": false,
+            "dimensions.salty.value": 1.5
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "🍋 酸爽开胃的",
+          "value": "sour_preference",
+          "set_values": {
+            "dimensions.sour.is_hard": false,
+            "dimensions.sour.value": 1.5
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "🤷 口味无特别偏好",
+          "value": "taste_neutral",
+          "set_values": {},
+          "next_node": "run_scoring"
+        }
+      ]
+    },
+    {
+      "id": "ask_flavor_preference",
+      "question": "今天想吃的整体口味偏哪一边？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🌶️ 重口一点，咸香辣都可以",
+          "value": "heavy",
+          "set_values": {
+            "flavor_preference": "heavy"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "🥗 清淡一点，负担小一点",
+          "value": "light",
+          "set_values": {
+            "flavor_preference": "light"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "✅ 没要求，看你怎么搭",
+          "value": "none",
+          "set_values": {
+            "flavor_preference": "none"
+          },
+          "next_node": "run_scoring"
+        }
+      ]
+    },
+    {
+      "id": "ask_health_goal",
+      "question": "那在「身材管理」这块，你最近更倾向哪种？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "📉 想减脂一点，控制体重",
+          "value": "cut_fat",
+          "set_values": {
+            "health_goal": "cut_fat"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "⚖️ 保持现在这样就挺好",
+          "value": "maintain",
+          "set_values": {
+            "health_goal": "maintain"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "📈 想多长点肉肉 / 增肌一点",
+          "value": "gain",
+          "set_values": {
+            "health_goal": "gain"
+          },
+          "next_node": "run_scoring"
+        }
+      ]
+    },
+    {
+      "id": "ask_time_pressure_optional",
+      "question": "这顿时间紧不紧？",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "⏰ 很赶时间，想越快越好",
+          "value": "very_hurry",
+          "set_values": {
+            "time_pressure": "very_hurry"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "✅ 还好，不太赶",
+          "value": "normal",
+          "set_values": {
+            "time_pressure": "normal"
+          },
+          "next_node": "run_scoring"
+        }
+      ]
+    },
+    {
+      "id": "ask_explore_risk_preference",
+      "question": "探索一下可以～那你今天想：",
+      "question_type": "single_choice",
+      "options": [
+        {
+          "label": "🛡️ 多来点「稳的」，少踩雷（安全一点）",
+          "value": "safe",
+          "set_values": {
+            "explore_risk_preference": "safe"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "⚖️ 稍微新一点，安全和新鲜一半一半（折中）",
+          "value": "balanced",
+          "set_values": {
+            "explore_risk_preference": "balanced"
+          },
+          "next_node": "run_scoring"
+        },
+        {
+          "label": "🎯 尽量试没吃过的，就想冒险（敢尝新）",
+          "value": "adventurous",
+          "set_values": {
+            "explore_risk_preference": "adventurous"
+          },
+          "next_node": "run_scoring"
+        }
+      ]
+    },
+    {
+      "id": "run_scoring",
+      "question": "正在为您推荐合适的菜品...",
+      "question_type": "action"
+    }
+  ]
+}
