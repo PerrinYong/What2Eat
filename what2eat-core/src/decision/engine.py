@@ -12,12 +12,8 @@ from src.decision.filters import SceneFilter
 from src.decision.dimensions import DIMENSIONS, DimensionDef
 from src.decision.utils import get_nested_attr
 from src.decision.generic_scorer import GenericDimensionScorer
-from src.decision.mode_wrappers import (
-    CommonWrapperScorer, HappyWrapperScorer, HealthWrapperScorer,
-    ConvenientWrapperScorer, ExploreWrapperScorer
-)
-from src.decision.scorers import BaseScorer
-from src.decision.health_scorer import score_health
+from src.decision.scoring.factory import ScorerFactory
+from src.decision.scoring import BaseScorer, EnhancedScorer
 from src.utils import debug, info, error
 
 
@@ -30,25 +26,9 @@ class DecisionEngine:
     def _get_scorer(self, mode: DecisionMode) -> BaseScorer:
         """懒加载获取评分器"""
         if mode not in self._scorers:
-            debug(f"创建评分器实例: {mode.value}")
-            
-            # 创建通用维度评分器
-            generic_scorer = GenericDimensionScorer(mode.value)
-            
-            # 根据模式包装成对应的专用评分器
-            if mode == DecisionMode.COMMON:
-                self._scorers[mode] = CommonWrapperScorer(generic_scorer)
-            elif mode == DecisionMode.HAPPY:
-                self._scorers[mode] = HappyWrapperScorer(generic_scorer)
-            elif mode == DecisionMode.HEALTH:
-                self._scorers[mode] = HealthWrapperScorer(generic_scorer)
-            elif mode == DecisionMode.CONVENIENT:
-                self._scorers[mode] = ConvenientWrapperScorer(generic_scorer)
-            elif mode == DecisionMode.EXPLORE:
-                self._scorers[mode] = ExploreWrapperScorer(generic_scorer)
-            else:
-                error(f"未知的决策模式: {mode}")
-                raise ValueError(f"未知的决策模式: {mode}")
+            debug(f"创建通用评分器实例: {mode.value}")
+            # 默认使用通用评分系统
+            self._scorers[mode] = ScorerFactory.create_scorer(mode, use_universal=True)
         
         return self._scorers[mode]
     
@@ -80,21 +60,7 @@ class DecisionEngine:
                 reasoning="没有找到符合条件的菜品"
             )
 
-        # 步骤1.5：硬性维度过滤
-        debug("步骤1.5: 应用硬性维度过滤")
-        filtered_dishes = self._apply_hard_constraints(filtered_dishes, context)
-        debug(f"硬性维度过滤后菜品数: {len(filtered_dishes)}")
-        
-        if not filtered_dishes:
-            error("所有菜品都被硬性条件过滤掉了")
-            return DecisionResult(
-                recommended_dish=None,
-                alternative_dishes=[],
-                decision_mode=context.mode.value,
-                reasoning="没有找到满足硬性条件的菜品"
-            )
-        
-        # 步骤2: 获取对应模式的评分器
+        # 步骤2: 获取对应模式的评分器（通用评分器会处理硬性约束）
         scorer = self._get_scorer(context.mode)
         debug(f"步骤2: 使用评分器 {scorer.__class__.__name__}")
         
@@ -107,13 +73,13 @@ class DecisionEngine:
             debug("步骤3: 使用过滤后的菜品作为候选")
             candidates = filtered_dishes
         
-        # 步骤4: 对每个候选计算分数
+        # 步骤4: 对每个候选计算分数（包含硬性约束检查）
         debug(f"步骤4: 开始为 {len(candidates)} 个候选菜品评分")
         scored_dishes = []
         for dish in candidates:
             score = scorer.score(dish, context)
             debug(f"菜品 '{dish.name}' 得分: {score:.2f}")
-            if score > float('-inf'):  # 排除无效的菜品（如常吃模式中不在常吃清单的菜）
+            if score > float('-inf'):  # 排除被硬性约束或模式逻辑排除的菜品
                 scored_dishes.append((dish, score))
         
         if not scored_dishes:
@@ -380,16 +346,13 @@ class DecisionEngine:
         """获取健康模式的详细推荐信息"""
         debug(f"获取菜品 '{dish.name}' 的健康推荐信息")
         
-        # 如果已经存储了推荐信息，直接使用
-        if hasattr(dish, '_health_recommendation'):
-            health_recommendation = dish._health_recommendation
-        else:
-            # 重新计算
-            health_recommendation = score_health(context, dish)
+        # 获取健康评分器并获取详细信息
+        scorer = self._get_scorer(context.mode)
+        if isinstance(scorer, EnhancedScorer):
+            result = scorer.score_with_details(dish, context)
+            if result and result.get('details'):
+                debug("成功获取健康推荐信息")
+                return result['details'].to_dict()
         
-        if health_recommendation:
-            debug("成功获取健康推荐信息")
-            return health_recommendation.to_dict()
-        else:
-            debug("未找到健康推荐信息")
-            return None
+        debug("未找到健康推荐信息")
+        return None
