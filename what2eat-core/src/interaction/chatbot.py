@@ -253,6 +253,12 @@ class ChatBot:
                 "category": dish.category
             })
         
+        # 如果是健康模式，添加详细的健康推荐信息
+        if (self.current_result.decision_mode == "health" and 
+            self.current_result.health_recommendations):
+            result["health_recommendations"] = self.current_result.health_recommendations
+            debug("添加健康推荐信息到返回结果")
+        
         return result
     
     def regenerate_recommendations(self) -> Dict[str, Any]:

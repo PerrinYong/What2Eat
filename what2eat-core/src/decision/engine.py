@@ -17,6 +17,7 @@ from src.decision.mode_wrappers import (
     ConvenientWrapperScorer, ExploreWrapperScorer
 )
 from src.decision.scorers import BaseScorer
+from src.decision.health_scorer import score_health
 from src.utils import debug, info, error
 
 
@@ -149,11 +150,17 @@ class DecisionEngine:
             reasoning = self._generate_reasoning(recommended, context)
             debug(f"生成推荐理由: {reasoning}")
             
+            # 如果是健康模式，获取详细的健康推荐信息
+            health_recommendations = None
+            if context.mode == DecisionMode.HEALTH:
+                health_recommendations = self._get_health_recommendations(recommended, context)
+            
             result = DecisionResult(
                 recommended_dish=recommended,
                 alternative_dishes=alternatives,
                 decision_mode=context.mode.value,
-                reasoning=reasoning
+                reasoning=reasoning,
+                health_recommendations=health_recommendations
             )
             info(f"决策完成 - 推荐: {recommended.name}, 备选数: {len(alternatives)}")
             return result
@@ -368,3 +375,21 @@ class DecisionEngine:
         
         debug(f"最终推荐理由: {final_reason}")
         return final_reason
+    
+    def _get_health_recommendations(self, dish: Dish, context: UserContext) -> Dict:
+        """获取健康模式的详细推荐信息"""
+        debug(f"获取菜品 '{dish.name}' 的健康推荐信息")
+        
+        # 如果已经存储了推荐信息，直接使用
+        if hasattr(dish, '_health_recommendation'):
+            health_recommendation = dish._health_recommendation
+        else:
+            # 重新计算
+            health_recommendation = score_health(context, dish)
+        
+        if health_recommendation:
+            debug("成功获取健康推荐信息")
+            return health_recommendation.to_dict()
+        else:
+            debug("未找到健康推荐信息")
+            return None

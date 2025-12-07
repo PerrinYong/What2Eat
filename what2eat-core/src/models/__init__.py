@@ -11,9 +11,11 @@ from src.models.dish import (
 )
 from src.models.context import (
     UserContext, UserTaboos, FlavorPreference, FullnessLevel, 
-    DecisionMode, HealthGoal, TimePressure, ExploreRiskPreference
+    DecisionMode, HealthGoal, TimePressure, ExploreRiskPreference,
+    DimensionPreference
 )
 from src.models.decision import DecisionResult
+from src.models.health import HealthReason, PortionAndExerciseAdvice, HealthRecommendation
 
 __all__ = [
     # Dish related
@@ -22,6 +24,9 @@ __all__ = [
     # Context related
     'UserContext', 'UserTaboos', 'FlavorPreference', 'FullnessLevel', 
     'DecisionMode', 'HealthGoal', 'TimePressure', 'ExploreRiskPreference',
+    'DimensionPreference',
     # Decision result
-    'DecisionResult'
+    'DecisionResult',
+    # Health recommendations
+    'HealthReason', 'PortionAndExerciseAdvice', 'HealthRecommendation'
 ]

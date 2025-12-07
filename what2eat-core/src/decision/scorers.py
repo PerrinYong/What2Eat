@@ -111,61 +111,34 @@ class HappyScorer(BaseScorer):
         return clamp(taste_match)
 
 
+from src.decision.health_scorer import score_health
+
+
 class HealthScorer(BaseScorer):
     """健康模式评分器"""
     
     def score(self, dish: Dish, context: UserContext) -> float:
         """健康模式打分"""
-        # 步骤1: 计算健康基础分
-        health_base = self._calculate_health_base(dish)
+        # 使用新的健康推荐系统
+        health_recommendation = score_health(context, dish)
         
-        # 步骤2: 根据健康目标调整
-        final_score = self._adjust_by_health_goal(health_base, dish, context)
+        if health_recommendation is None:
+            return float('-inf')  # 不符合健康模式要求
         
-        return clamp(final_score)
+        # 将健康推荐信息存储到dish对象中，以便后续使用
+        if not hasattr(dish, '_health_recommendation'):
+            dish._health_recommendation = health_recommendation
+        
+        return health_recommendation.score
     
-    def _calculate_health_base(self, dish: Dish) -> float:
-        """计算健康基础分"""
-        # 蛋白加分
-        protein_part = dish.nutrition.protein_level * 8
+    def get_health_recommendation(self, dish: Dish, context: UserContext):
+        """获取健康推荐详细信息"""
+        # 如果已经存储了推荐信息，直接返回
+        if hasattr(dish, '_health_recommendation'):
+            return dish._health_recommendation
         
-        # 饱腹加分
-        satiety_part = dish.nutrition.satiety_level * 4
-        
-        # 含糖惩罚
-        sugar_penalty = (dish.nutrition.sugar_level - 1) * 5
-        
-        # 油腻惩罚
-        oil_penalty = (dish.nutrition.oil_level - 1) * 5
-        
-        # 加工度惩罚
-        process_penalty = (dish.nutrition.processed_level - 1) * 4
-        
-        health_base = (50 + protein_part + satiety_part - 
-                      sugar_penalty - oil_penalty - process_penalty)
-        
-        return health_base
-    
-    def _adjust_by_health_goal(self, health_base: float, dish: Dish, context: UserContext) -> float:
-        """根据健康目标调整分数"""
-        cal = dish.nutrition.calorie_level
-        
-        if context.health_goal == HealthGoal.CUT_FAT:
-            # 减脂：惩罚高热量
-            calorie_penalty_cut = max(0, (cal - 2) * 8)
-            return health_base - calorie_penalty_cut
-            
-        elif context.health_goal == HealthGoal.MAINTAIN:
-            # 维持：偏好中等热量
-            calorie_center_bonus = -abs(cal - 3) * 5
-            return health_base + calorie_center_bonus
-            
-        elif context.health_goal == HealthGoal.GAIN:
-            # 增重：鼓励高热量
-            calorie_bonus_gain = max(0, (cal - 3) * 8)
-            return health_base + calorie_bonus_gain
-            
-        return health_base
+        # 否则重新计算
+        return score_health(context, dish)
 
 
 class ConvenientScorer(BaseScorer):
