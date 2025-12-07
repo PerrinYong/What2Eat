@@ -7,12 +7,12 @@ This provides nutrition analysis, portion advice, and exercise recommendations.
 
 from typing import List, Optional, Dict, Any
 
-from src.decision.scoring import BaseScorer, clamp
+from src.decision.scoring import BaseScorer, EnhancedScorer, clamp
 from src.models import Dish, UserContext, DecisionMode, HealthGoal
 from src.models.health import HealthReason, PortionAndExerciseAdvice, HealthRecommendation
 
 
-class HealthScorer(BaseScorer):
+class HealthScorer(EnhancedScorer):
     """
     健康模式增强评分器
     

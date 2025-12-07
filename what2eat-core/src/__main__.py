@@ -182,6 +182,11 @@ class CLIInterface:
             print(f"💭 {result['reasoning']}")
             print()
         
+        # 显示健康模式的详细推荐信息
+        if result.get('decision_mode') == 'health' and result.get('health_recommendations'):
+            self._print_health_recommendations(result['health_recommendations'])
+            print()
+        
         # 显示主推荐
         recommended = result.get('recommended_dish')
         if recommended:
@@ -215,6 +220,49 @@ class CLIInterface:
         if dish.get('category'):
             print(f"   📂 {dish['category']}")
         print()
+    
+    def _print_health_recommendations(self, health_info: Dict[str, Any]):
+        """打印健康模式的详细推荐信息"""
+        if not health_info:
+            return
+            
+        reason = health_info.get('reason', {})
+        advice = health_info.get('advice', {})
+        
+        print("📋 健康分析与建议:")
+        print("─" * 35)
+        
+        # 显示目标和原则
+        if reason.get('goal'):
+            print(f"🎯 您的目标: {reason['goal']}")
+            
+        if reason.get('principles'):
+            print("📏 推荐原则:")
+            for principle in reason['principles']:
+                print(f"   • {principle}")
+        
+        # 显示菜品分析
+        if reason.get('dish_analysis'):
+            print("🔍 这道菜的特点:")
+            for analysis in reason['dish_analysis']:
+                print(f"   • {analysis}")
+        
+        # 显示配量和运动建议
+        if advice:
+            print("💡 食用建议:")
+            if advice.get('portion_text'):
+                print(f"   🍽️  配量: {advice['portion_text']}")
+            
+            if advice.get('exercise_text'):
+                print(f"   🏃 运动: {advice['exercise_text']}")
+                if advice.get('cardio_minutes') or advice.get('strength_minutes'):
+                    exercise_details = []
+                    if advice.get('cardio_minutes', 0) > 0:
+                        exercise_details.append(f"有氧{advice['cardio_minutes']}分钟")
+                    if advice.get('strength_minutes', 0) > 0:
+                        exercise_details.append(f"力量训练{advice['strength_minutes']}分钟")
+                    if exercise_details:
+                        print(f"       ({' + '.join(exercise_details)})")
     
     def _show_action_menu(self):
         """显示用户操作菜单"""
