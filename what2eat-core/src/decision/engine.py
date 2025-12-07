@@ -11,6 +11,7 @@ from src.models.context import DimensionPreference
 from src.decision.filters import SceneFilter
 from src.decision.dimensions import DIMENSIONS, DimensionDef
 from src.decision.utils import get_nested_attr
+from src.decision.scoring.dimension_scorer import DimensionScorer
 from src.decision.scoring.factory import ScorerFactory
 from src.decision.scoring import BaseScorer, EnhancedScorer
 from src.utils import debug, info, error

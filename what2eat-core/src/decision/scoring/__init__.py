@@ -85,3 +85,19 @@ class ScorerRegistry:
 def clamp(value: float, min_val: float = 0, max_val: float = 100) -> float:
     """将数值限制在指定范围内"""
     return max(min_val, min(max_val, value))
+
+
+# Export all classes
+__all__ = [
+    'BaseScorer', 
+    'EnhancedScorer', 
+    'ScorerRegistry', 
+    'clamp'
+]
+
+# Import factory at the end to avoid circular imports
+try:
+    from .factory import ScorerFactory
+    __all__.append('ScorerFactory')
+except ImportError:
+    pass

@@ -79,10 +79,10 @@ class UniversalScorer(BaseScorer):
         details = self._generate_details(dish, context, base_score, final_score)
         
         return DecisionResult(
-            dish=dish,
-            score=final_score,
-            reason=reason,
-            details=details
+            recommended_dish=dish,
+            alternative_dishes=[],
+            decision_mode=self.mode.value,
+            reasoning=reason
         )
     
     def _apply_mode_specific_logic(self, dish: Dish, context: UserContext, base_score: float) -> float:
