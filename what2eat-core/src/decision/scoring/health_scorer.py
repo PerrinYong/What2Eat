@@ -7,12 +7,12 @@ This provides nutrition analysis, portion advice, and exercise recommendations.
 
 from typing import List, Optional, Dict, Any
 
-from src.decision.scoring import EnhancedScorer, clamp
+from src.decision.scoring import BaseScorer, clamp
 from src.models import Dish, UserContext, DecisionMode, HealthGoal
 from src.models.health import HealthReason, PortionAndExerciseAdvice, HealthRecommendation
 
 
-class HealthScorer(EnhancedScorer):
+class HealthScorer(BaseScorer):
     """
     健康模式增强评分器
     
@@ -22,6 +22,26 @@ class HealthScorer(EnhancedScorer):
     - 配量建议
     - 运动建议
     """
+
+    def score(self, dish: Dish, context: UserContext) -> float:
+        """基础评分接口"""
+        if not self._passes_basic_filter(dish, context):
+            return float('-inf')
+        
+        # 1) 营养适配分
+        nutrition_score = self._compute_nutrition_score(dish, context)
+
+        # 2) 菜本身"好吃程度" + 风险
+        taste_base_norm = self._normalize_1_to_5(dish.safety.taste_base_score)
+        risk_penalty = self._risk_level_to_penalty(dish.safety.risk_level)
+
+        # 3) 综合评分（权重可调）
+        final_score = (
+            0.5 * nutrition_score    # 健康适配
+            + 0.3 * taste_base_norm  # 好吃程度
+            + 0.2 * (100.0 - risk_penalty)  # 越不容易踩雷越好
+        )
+        return clamp(final_score, 0.0, 100.0)
 
     def score_with_details(self, dish: Dish, context: UserContext) -> Dict[str, Any]:
         """健康模式评分并返回详细推荐信息"""
